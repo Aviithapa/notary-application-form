@@ -11,11 +11,12 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\CreatesApplicantProfile;
 use Tests\TestCase;
 
 class ResubmitApplicationTest extends TestCase
 {
-    use DatabaseTransactions;
+    use CreatesApplicantProfile, DatabaseTransactions;
 
     private User $applicant;
     private User $admin;
@@ -29,7 +30,7 @@ class ResubmitApplicationTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-11-10 12:00', config('app.business_timezone')));
 
         $this->applicant = $this->userWithRole(RoleEnum::APPLICANT);
-        $this->applicant->applicantProfile()->create(['name' => 'Wrong Name']);
+        $this->completeProfile($this->applicant, ['name' => 'Wrong Name']);
         $this->applicant->qualifications()->create(['university_name' => 'TU', 'level' => 'LLB']);
         $this->admin = $this->userWithRole(RoleEnum::ADMIN);
 
@@ -85,7 +86,7 @@ class ResubmitApplicationTest extends TestCase
             ->assertSee(__('How to resubmit'))->assertSee('Name does not match citizenship.');
 
         // Details are editable while rejected
-        $this->post(route('applicant.personal.save'), ['name' => 'Correct Name'])->assertSessionHasNoErrors();
+        $this->post(route('applicant.personal.save'), $this->requiredPersonalDetails(['name' => 'Correct Name']))->assertSessionHasNoErrors();
 
         // Form shows the reason and the current files, which are optional now
         $this->get(route('applicant.applications.resubmit.form', $this->application))->assertOk()

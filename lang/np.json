@@ -674,5 +674,9 @@
     "Pay the exam or service fee to this account (or scan the QR), then upload the voucher when you apply.": "परीक्षा वा सेवाको दस्तुर यो खातामा तिर्नुहोस् (वा QR स्क्यान गर्नुहोस्), त्यसपछि आवेदन दिँदा भौचर अपलोड गर्नुहोस्।",
     "Open the QR full size": "QR पूरा आकारमा खोल्नुहोस्",
     "Copy": "कपी",
-    "Copied": "कपी भयो"
+    "Copied": "कपी भयो",
+    "Enter the date of birth in B.S. or A.D.": "जन्म मिति वि.सं. वा ई.सं. मा लेख्नुहोस्।",
+    "This field is required.": "यो विवरण अनिवार्य छ।",
+    "Complete the required personal details (marked *) before moving to the next step.": "अर्को चरणमा जानुअघि अनिवार्य (* चिन्ह लगाइएको) व्यक्तिगत विवरण पूरा गर्नुहोस्।",
+    "Required. These must be filled in before you can continue to the next step.": "अनिवार्य। अर्को चरणमा जानुअघि यी विवरण भर्नुपर्छ।"
 }

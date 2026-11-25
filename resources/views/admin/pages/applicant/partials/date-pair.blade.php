@@ -1,10 +1,10 @@
 {{--
     B.S. and A.D. inputs that fill each other in. Needs: $label, $idPrefix,
     $bsName/$bsKey/$bsValue and $adName/$adKey/$adValue ($*Key is the validation error key),
-    optional $maxToday (bool).
+    optional $maxToday (bool), $required (adds a red *).
 --}}
 <div class="col-12" data-date-pair>
-    <label class="form-label mb-1">{{ $label }}</label>
+    <label @class(['form-label mb-1', 'is-required' => $required ?? false])>{{ $label }}</label>
     <div class="row g-2">
         <div class="col-sm-6">
             <div class="input-group has-validation">

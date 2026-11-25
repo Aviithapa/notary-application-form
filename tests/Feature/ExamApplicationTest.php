@@ -11,11 +11,12 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\CreatesApplicantProfile;
 use Tests\TestCase;
 
 class ExamApplicationTest extends TestCase
 {
-    use DatabaseTransactions;
+    use CreatesApplicantProfile, DatabaseTransactions;
 
     protected function setUp(): void
     {
@@ -34,7 +35,7 @@ class ExamApplicationTest extends TestCase
         $user = User::create(['email' => 'app' . uniqid() . '@example.com', 'password' => bcrypt('x'), 'status' => 'active']);
         $user->roles()->attach(Role::where('name', RoleEnum::APPLICANT)->value('id'));
         if ($withForm) {
-            $user->applicantProfile()->create(['name' => 'Test Applicant']);
+            $this->completeProfile($user, ['name' => 'Test Applicant']);
             $user->qualifications()->create(['university_name' => 'TU', 'level' => 'LLB']);
         }
 

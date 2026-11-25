@@ -2,20 +2,16 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Filters\UserFilter;
 use App\Enums\RoleEnum;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Api\ApiResponser;
 use App\Http\Requests\User\AdminUserCreateRequest;
 use App\Http\Requests\User\UserUpdateRequest;
-use App\Mail\AdminCreateUser;
 use App\Models\Role;
 use App\Models\User;
 use App\Repositories\User\UserRepository;
 use App\Services\User\UserUpdater;
 use Exception;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 
 class UserController extends Controller
 {

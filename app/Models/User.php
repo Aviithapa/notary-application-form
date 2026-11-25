@@ -136,7 +136,8 @@ class User extends Authenticatable
     public function applicationProgress(): array
     {
         return [
-            'personal' => $this->applicantProfile()->exists(),
+            // Personal details only count once every required field and upload is in place
+            'personal' => (bool) $this->applicantProfile()->with('media')->first()?->isComplete(),
             'qualifications' => $this->qualifications()->exists(),
             'trainings' => $this->trainings()->exists(),
         ];

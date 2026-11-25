@@ -15,6 +15,17 @@ class ApplicantProfile extends Model implements HasMedia
     public const CITIZENSHIP_FRONT = 'citizenship_front';
     public const CITIZENSHIP_BACK = 'citizenship_back';
 
+    /** Fields that must be filled before the applicant can move past the personal details step. */
+    public const REQUIRED_FIELDS = [
+        'name', 'name_np', 'gender', 'occupation', 'dob_ad', 'dob_bs',
+        'district_id', 'municipality_id', 'ward_id',
+        'citizenship_number', 'citizenship_issue_district_id',
+        'mother_name', 'mother_name_np', 'father_name', 'father_name_np', 'grandfather_name', 'grandfather_name_np',
+    ];
+
+    /** Uploads that must exist for the personal details to count as complete. */
+    public const REQUIRED_MEDIA = [self::PHOTO, self::CITIZENSHIP_FRONT, self::CITIZENSHIP_BACK];
+
     protected $fillable = [
         'user_id',
         'name',
@@ -93,5 +104,19 @@ class ApplicantProfile extends Model implements HasMedia
     public function correspondenceWard()
     {
         return $this->belongsTo(Ward::class, 'correspondence_ward_id');
+    }
+
+    /** True once every required field is filled and the photo and both citizenship sides are uploaded. */
+    public function isComplete(): bool
+    {
+        foreach (self::REQUIRED_FIELDS as $field) {
+            if (blank($this->{$field})) {
+                return false;
+            }
+        }
+
+        $collections = $this->media->pluck('collection_name');
+
+        return collect(self::REQUIRED_MEDIA)->every(fn (string $collection) => $collections->contains($collection));
     }
 }

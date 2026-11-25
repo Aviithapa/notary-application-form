@@ -10,11 +10,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\CreatesApplicantProfile;
 use Tests\TestCase;
 
 class UserManagementTest extends TestCase
 {
-    use DatabaseTransactions;
+    use CreatesApplicantProfile, DatabaseTransactions;
 
     private User $admin;
 
@@ -37,7 +38,7 @@ class UserManagementTest extends TestCase
     private function applicantWithApplication(): array
     {
         $applicant = $this->userWithRole(RoleEnum::APPLICANT);
-        $applicant->applicantProfile()->create(['name' => 'Sunita Tamang', 'name_np' => 'सुनिता तामाङ', 'citizenship_number' => '45-01-77-0099']);
+        $this->completeProfile($applicant, ['name' => 'Sunita Tamang', 'name_np' => 'सुनिता तामाङ', 'citizenship_number' => '45-01-77-0099']);
         $applicant->qualifications()->create(['university_name' => 'Kathmandu University', 'level' => 'LLM']);
         $applicant->trainings()->create(['training_name' => 'Deed drafting']);
 

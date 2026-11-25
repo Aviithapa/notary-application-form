@@ -71,6 +71,7 @@
             .applicant-row-number::after { content: counter(applicant-row); }
             .applicant-thumb { height: 64px; width: auto; max-width: 120px; object-fit: cover; }
             .applicant-fieldset { min-width: 0; }
+            .form-label.is-required::after { content: ' *'; color: #dc3545; font-weight: 600; }
             .applicant-fieldset:disabled [data-add-row], .applicant-fieldset:disabled [data-remove-row] { display: none; }
             .applicant-actions { position: sticky; bottom: 0; z-index: 5; background: var(--ct-body-bg, #f5f7fb); padding: .75rem 0; }
         </style>

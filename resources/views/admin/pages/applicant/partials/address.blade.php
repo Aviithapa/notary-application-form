@@ -1,13 +1,17 @@
 {{--
     District -> municipality -> ward -> tole selects that load their options from the one above.
     Needs: $prefix ('' or 'correspondence_'), $districts, $municipalities, $wards,
-           $values (district_id, municipality_id, ward_id, tole).
+           $values (district_id, municipality_id, ward_id, tole); optional $required (district,
+           municipality and ward get a red *).
 --}}
-@php $nepali = app()->getLocale() === 'np'; @endphp
+@php
+    $nepali = app()->getLocale() === 'np';
+    $required = $required ?? false;
+@endphp
 
 <div class="row g-3" data-location-group>
     <div class="col-sm-6 col-lg-3">
-        <label class="form-label" for="{{ $prefix }}district_id">{{ __('District') }}</label>
+        <label @class(['form-label', 'is-required' => $required]) for="{{ $prefix }}district_id">{{ __('District') }}</label>
         <select class="form-select @error($prefix . 'district_id') is-invalid @enderror"
             id="{{ $prefix }}district_id" name="{{ $prefix }}district_id"
             data-location="district" data-children-url="{{ route('lookup.municipalities', '__ID__') }}">
@@ -22,7 +26,7 @@
     </div>
 
     <div class="col-sm-6 col-lg-3">
-        <label class="form-label" for="{{ $prefix }}municipality_id">{{ __('Municipality') }}</label>
+        <label @class(['form-label', 'is-required' => $required]) for="{{ $prefix }}municipality_id">{{ __('Municipality') }}</label>
         <select class="form-select @error($prefix . 'municipality_id') is-invalid @enderror"
             id="{{ $prefix }}municipality_id" name="{{ $prefix }}municipality_id"
             data-location="municipality" data-children-url="{{ route('lookup.wards', '__ID__') }}"
@@ -38,7 +42,7 @@
     </div>
 
     <div class="col-sm-6 col-lg-3">
-        <label class="form-label" for="{{ $prefix }}ward_id">{{ __('Ward no.') }}</label>
+        <label @class(['form-label', 'is-required' => $required]) for="{{ $prefix }}ward_id">{{ __('Ward no.') }}</label>
         <select class="form-select @error($prefix . 'ward_id') is-invalid @enderror"
             id="{{ $prefix }}ward_id" name="{{ $prefix }}ward_id"
             data-location="ward" data-placeholder="{{ __('Select ward') }}" @disabled($wards->isEmpty())>

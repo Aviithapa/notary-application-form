@@ -13,11 +13,12 @@ use App\Models\Ward;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\CreatesApplicantProfile;
 use Tests\TestCase;
 
 class ApplicantApplicationTest extends TestCase
 {
-    use DatabaseTransactions;
+    use CreatesApplicantProfile, DatabaseTransactions;
 
     protected function setUp(): void
     {
@@ -45,12 +46,14 @@ class ApplicantApplicationTest extends TestCase
 
     public function test_step_pages_render(): void
     {
-        $this->actingAs($this->applicant());
+        $user = $this->applicant();
+        $this->actingAs($user);
+        $this->get(route('dashboard'))->assertOk()->assertSee(__('Start application'));
 
+        $this->completeProfile($user);
         $this->get(route('applicant.personal'))->assertOk()->assertSee(__('Date of birth'));
         $this->get(route('applicant.qualifications'))->assertOk()->assertSee(__('Add qualification'));
         $this->get(route('applicant.trainings'))->assertOk()->assertSee(__('Add training'));
-        $this->get(route('dashboard'))->assertOk()->assertSee(__('Start application'));
     }
 
     public function test_non_applicants_are_sent_to_the_dashboard(): void
@@ -65,30 +68,59 @@ class ApplicantApplicationTest extends TestCase
         $user = $this->applicant();
         $ward = $this->location();
 
-        $this->actingAs($user)->post(route('applicant.personal.save'), [
-            'name' => 'Ram Bahadur',
-            'name_np' => 'राम बहादुर',
-            'district_id' => $ward->municipality->district_id,
-            'municipality_id' => $ward->municipality_id,
-            'ward_id' => $ward->id,
-            'tole' => 'Baneshwor',
+        $this->actingAs($user)->post(route('applicant.personal.save'), $this->requiredPersonalDetails([
+            'dob_ad' => null,
             'dob_bs' => '२०४७-०२-०१',
-            'gender' => 'male',
+            'tole' => 'Baneshwor',
             'photo' => UploadedFile::fake()->image('photo.jpg'),
             'citizenship_front' => UploadedFile::fake()->create('front.pdf', 100, 'application/pdf'),
-        ])->assertSessionHasNoErrors()->assertRedirect(route('applicant.qualifications'));
+            'citizenship_back' => UploadedFile::fake()->image('back.jpg'),
+        ]))->assertSessionHasNoErrors()->assertRedirect(route('applicant.qualifications'));
 
         $profile = $user->applicantProfile()->firstOrFail();
         $this->assertSame('2047-02-01', $profile->dob_bs);
         $this->assertSame('1990-05-15', $profile->dob_ad);
         $this->assertSame($ward->id, $profile->ward_id);
-        $this->assertNull($profile->citizenship_number);
+        $this->assertNull($profile->religion);
         $this->assertNotNull($profile->getFirstMedia(ApplicantProfile::PHOTO));
         $this->assertNotNull($profile->getFirstMedia(ApplicantProfile::CITIZENSHIP_FRONT));
-        $this->assertNull($profile->getFirstMedia(ApplicantProfile::CITIZENSHIP_BACK));
+        $this->assertTrue($user->applicationProgress()['personal']);
 
-        // Everything is optional: an empty submit still saves
-        $this->post(route('applicant.personal.save'), [])->assertSessionHasNoErrors();
+        // Files already saved don't have to be chosen again
+        $this->post(route('applicant.personal.save'), $this->requiredPersonalDetails(['occupation' => 'Lawyer']))
+            ->assertSessionHasNoErrors()->assertRedirect(route('applicant.qualifications'));
+        $this->assertSame('Lawyer', $profile->fresh()->occupation);
+    }
+
+    public function test_required_personal_details_block_the_next_steps(): void
+    {
+        $user = $this->applicant();
+        $this->actingAs($user);
+
+        // Required fields are marked with a red *
+        $this->get(route('applicant.personal'))->assertOk()
+            ->assertSee('form-label is-required', false)
+            ->assertSee(__('Required. These must be filled in before you can continue to the next step.'));
+
+        $this->from(route('applicant.personal'))->post(route('applicant.personal.save'), [])
+            ->assertRedirect(route('applicant.personal'))
+            ->assertSessionHasErrors([
+                'name', 'name_np', 'gender', 'occupation', 'dob_bs', 'photo',
+                'district_id', 'municipality_id', 'ward_id',
+                'citizenship_number', 'citizenship_issue_district_id', 'citizenship_front', 'citizenship_back',
+                'mother_name', 'mother_name_np', 'father_name', 'father_name_np', 'grandfather_name', 'grandfather_name_np',
+            ])
+            ->assertSessionDoesntHaveErrors(['religion', 'tole', 'phone', 'correspondence_district_id']);
+        $this->assertNull($user->applicantProfile()->first());
+
+        // The later steps send the applicant back until personal details are complete
+        $user->applicantProfile()->create(['name' => 'Only a name']);
+        foreach (['applicant.qualifications', 'applicant.trainings'] as $route) {
+            $this->get(route($route))->assertRedirect(route('applicant.personal'))->assertSessionHas('error');
+        }
+        $this->post(route('applicant.qualifications.save'), ['qualifications' => [['university_name' => 'TU']]])
+            ->assertRedirect(route('applicant.personal'));
+        $this->assertSame(0, $user->qualifications()->count());
     }
 
     public function test_personal_details_reject_mismatched_location_and_dates(): void
@@ -110,6 +142,7 @@ class ApplicantApplicationTest extends TestCase
     public function test_qualifications_are_created_updated_and_removed(): void
     {
         $user = $this->applicant();
+        $this->completeProfile($user);
         $this->actingAs($user);
 
         $this->post(route('applicant.qualifications.save'), [
@@ -144,8 +177,9 @@ class ApplicantApplicationTest extends TestCase
     {
         $other = $this->applicant();
         $theirs = $other->qualifications()->create(['university_name' => 'Theirs']);
+        $this->completeProfile($me = $this->applicant());
 
-        $this->actingAs($this->applicant())->post(route('applicant.qualifications.save'), [
+        $this->actingAs($me)->post(route('applicant.qualifications.save'), [
             'qualifications' => [['id' => $theirs->id, 'university_name' => 'Hijacked']],
         ]);
 
@@ -155,6 +189,7 @@ class ApplicantApplicationTest extends TestCase
     public function test_trainings_save_with_ad_date_and_certificate(): void
     {
         $user = $this->applicant();
+        $this->completeProfile($user);
 
         $this->actingAs($user)->post(route('applicant.trainings.save'), [
             'trainings' => [
@@ -176,12 +211,9 @@ class ApplicantApplicationTest extends TestCase
     public function test_uploaded_files_are_only_served_to_their_owner(): void
     {
         $owner = $this->applicant();
-        $this->actingAs($owner)->post(route('applicant.personal.save'), [
-            'photo' => UploadedFile::fake()->image('photo.jpg'),
-        ]);
-        $media = $owner->applicantProfile->getFirstMedia(ApplicantProfile::PHOTO);
+        $media = $this->completeProfile($owner)->getFirstMedia(ApplicantProfile::PHOTO);
 
-        $this->get(route('lookup.media', $media))->assertOk();
+        $this->actingAs($owner)->get(route('lookup.media', $media))->assertOk();
         $this->actingAs($this->applicant())->get(route('lookup.media', $media))->assertForbidden();
     }
 

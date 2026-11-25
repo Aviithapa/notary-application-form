@@ -13,6 +13,12 @@
         {{-- Read-only once an application has been approved; the server refuses saves too --}}
         <fieldset @disabled($locked) class="applicant-fieldset">
 
+        @unless ($locked)
+            <p class="text-muted small mb-2">
+                <span class="text-danger fw-semibold">*</span> {{ __('Required. These must be filled in before you can continue to the next step.') }}
+            </p>
+        @endunless
+
         {{-- Basic information --}}
         <div class="card">
             <div class="card-body">
@@ -20,11 +26,11 @@
                 <div class="row g-3">
                     <div class="col-lg-9">
                         <div class="row g-3">
-                            @include('admin.pages.applicant.partials.input', ['name' => 'name', 'label' => __('Full name (English)'), 'value' => $v('name')])
-                            @include('admin.pages.applicant.partials.input', ['name' => 'name_np', 'label' => __('Full name (Nepali)'), 'value' => $v('name_np'), 'lang' => 'ne'])
+                            @include('admin.pages.applicant.partials.input', ['name' => 'name', 'label' => __('Full name (English)'), 'value' => $v('name'), 'required' => true])
+                            @include('admin.pages.applicant.partials.input', ['name' => 'name_np', 'label' => __('Full name (Nepali)'), 'value' => $v('name_np'), 'lang' => 'ne', 'required' => true])
 
                             <div class="col-md-6">
-                                <label class="form-label" for="gender">{{ __('Gender') }}</label>
+                                <label class="form-label is-required" for="gender">{{ __('Gender') }}</label>
                                 <select class="form-select @error('gender') is-invalid @enderror" id="gender" name="gender">
                                     <option value="">{{ __('Select') }}</option>
                                     @foreach ($genders as $gender)
@@ -33,7 +39,7 @@
                                 </select>
                                 @error('gender') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
-                            @include('admin.pages.applicant.partials.input', ['name' => 'occupation', 'label' => __('Occupation'), 'value' => $v('occupation')])
+                            @include('admin.pages.applicant.partials.input', ['name' => 'occupation', 'label' => __('Occupation'), 'value' => $v('occupation'), 'required' => true])
 
                             @include('admin.pages.applicant.partials.date-pair', [
                                 'label' => __('Date of birth'),
@@ -41,12 +47,13 @@
                                 'bsName' => 'dob_bs', 'bsKey' => 'dob_bs', 'bsValue' => $v('dob_bs'),
                                 'adName' => 'dob_ad', 'adKey' => 'dob_ad', 'adValue' => $v('dob_ad'),
                                 'maxToday' => true,
+                                'required' => true,
                             ])
                         </div>
                     </div>
 
                     <div class="col-lg-3">
-                        <label class="form-label" for="photo">{{ __('Photo') }}</label>
+                        <label class="form-label is-required" for="photo">{{ __('Photo') }}</label>
                         <div class="border rounded d-flex align-items-center justify-content-center bg-light mb-2" style="height: 170px;">
                             @if ($photo = $profile->exists ? $profile->getFirstMedia(\App\Models\ApplicantProfile::PHOTO) : null)
                                 <a href="{{ route('lookup.media', $photo) }}" target="_blank" rel="noopener" class="h-100 p-1">
@@ -70,6 +77,7 @@
                 <h5 class="applicant-section-title"><i class="bi bi-house me-1"></i> {{ __('Permanent address') }}</h5>
                 @include('admin.pages.applicant.partials.address', [
                     'prefix' => '',
+                    'required' => true,
                     'municipalities' => $municipalities,
                     'wards' => $wards,
                     'values' => ['district_id' => $v('district_id'), 'municipality_id' => $v('municipality_id'), 'ward_id' => $v('ward_id'), 'tole' => $v('tole')],
@@ -82,10 +90,10 @@
             <div class="card-body">
                 <h5 class="applicant-section-title"><i class="bi bi-credit-card-2-front me-1"></i> {{ __('Citizenship') }}</h5>
                 <div class="row g-3">
-                    @include('admin.pages.applicant.partials.input', ['name' => 'citizenship_number', 'label' => __('Citizenship number'), 'value' => $v('citizenship_number')])
+                    @include('admin.pages.applicant.partials.input', ['name' => 'citizenship_number', 'label' => __('Citizenship number'), 'value' => $v('citizenship_number'), 'required' => true])
 
                     <div class="col-md-6">
-                        <label class="form-label" for="citizenship_issue_district_id">{{ __('Citizenship issued district') }}</label>
+                        <label class="form-label is-required" for="citizenship_issue_district_id">{{ __('Citizenship issued district') }}</label>
                         <select class="form-select @error('citizenship_issue_district_id') is-invalid @enderror" id="citizenship_issue_district_id" name="citizenship_issue_district_id">
                             <option value="">{{ __('Select district') }}</option>
                             @foreach ($districts as $district)
@@ -99,7 +107,7 @@
 
                     @foreach ([\App\Models\ApplicantProfile::CITIZENSHIP_FRONT => __('Citizenship (front)'), \App\Models\ApplicantProfile::CITIZENSHIP_BACK => __('Citizenship (back)')] as $collection => $label)
                         <div class="col-md-6">
-                            <label class="form-label" for="{{ $collection }}">{{ $label }}</label>
+                            <label class="form-label is-required" for="{{ $collection }}">{{ $label }}</label>
                             @if ($file = $profile->exists ? $profile->getFirstMedia($collection) : null)
                                 <div class="mb-2">@include('admin.pages.applicant.partials.media-link', ['media' => $file])</div>
                             @endif
@@ -151,8 +159,8 @@
                 <h5 class="applicant-section-title"><i class="bi bi-people me-1"></i> {{ __('Family details') }}</h5>
                 <div class="row g-3">
                     @foreach (['mother_name' => __("Mother's name"), 'father_name' => __("Father's name"), 'grandfather_name' => __("Grandfather's name")] as $field => $label)
-                        @include('admin.pages.applicant.partials.input', ['name' => $field, 'label' => $label . ' (' . __('English') . ')', 'value' => $v($field)])
-                        @include('admin.pages.applicant.partials.input', ['name' => $field . '_np', 'label' => $label . ' (' . __('Nepali') . ')', 'value' => $v($field . '_np'), 'lang' => 'ne'])
+                        @include('admin.pages.applicant.partials.input', ['name' => $field, 'label' => $label . ' (' . __('English') . ')', 'value' => $v($field), 'required' => true])
+                        @include('admin.pages.applicant.partials.input', ['name' => $field . '_np', 'label' => $label . ' (' . __('Nepali') . ')', 'value' => $v($field . '_np'), 'lang' => 'ne', 'required' => true])
                     @endforeach
                 </div>
             </div>

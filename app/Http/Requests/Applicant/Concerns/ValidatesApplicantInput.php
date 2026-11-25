@@ -17,21 +17,23 @@ trait ValidatesApplicantInput
      * District -> municipality -> ward, where each level must belong to the one above it.
      * $prefix is '' for the permanent address or e.g. 'correspondence_'.
      */
-    protected function addressRules(string $prefix = ''): array
+    protected function addressRules(string $prefix = '', bool $required = false): array
     {
+        $presence = $required ? 'required' : 'nullable';
+
         return [
-            "{$prefix}district_id" => ['nullable', 'integer', Rule::exists('districts', 'id')],
-            "{$prefix}municipality_id" => ['nullable', 'integer',
+            "{$prefix}district_id" => [$presence, 'integer', Rule::exists('districts', 'id')],
+            "{$prefix}municipality_id" => [$presence, 'integer',
                 Rule::exists('municipalities', 'id')->where('district_id', $this->input("{$prefix}district_id"))],
-            "{$prefix}ward_id" => ['nullable', 'integer',
+            "{$prefix}ward_id" => [$presence, 'integer',
                 Rule::exists('wards', 'id')->where('municipality_id', $this->input("{$prefix}municipality_id"))],
             "{$prefix}tole" => ['nullable', 'string', 'max:255'],
         ];
     }
 
-    protected function documentRules(): array
+    protected function documentRules(bool $required = false): array
     {
-        return ['nullable', 'file', self::DOCUMENT_MIMES, 'max:' . self::MAX_UPLOAD_KB];
+        return [$required ? 'required' : 'nullable', 'file', self::DOCUMENT_MIMES, 'max:' . self::MAX_UPLOAD_KB];
     }
 
     /**

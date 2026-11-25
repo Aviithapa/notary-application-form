@@ -8,11 +8,13 @@ use App\Models\Role;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\CreatesApplicantProfile;
 use Tests\TestCase;
 
 class ProfileLockTest extends TestCase
 {
-    use DatabaseTransactions;
+    use CreatesApplicantProfile, DatabaseTransactions;
 
     private User $applicant;
     private User $admin;
@@ -21,9 +23,10 @@ class ProfileLockTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake(config('media-library.disk_name'));
 
         $this->applicant = $this->userWithRole(RoleEnum::APPLICANT);
-        $this->applicant->applicantProfile()->create(['name' => 'Original Name']);
+        $this->completeProfile($this->applicant, ['name' => 'Original Name']);
         $this->applicant->qualifications()->create(['university_name' => 'TU', 'level' => 'LLB']);
         $this->admin = $this->userWithRole(RoleEnum::ADMIN);
 
@@ -47,12 +50,12 @@ class ProfileLockTest extends TestCase
         $this->actingAs($this->applicant);
 
         $this->assertFalse($this->applicant->profileLocked());
-        $this->post(route('applicant.personal.save'), ['name' => 'Edited while pending'])->assertSessionHasNoErrors();
+        $this->post(route('applicant.personal.save'), $this->requiredPersonalDetails(['name' => 'Edited while pending']))->assertSessionHasNoErrors();
         $this->assertSame('Edited while pending', $this->applicant->applicantProfile->fresh()->name);
 
         $this->application->changeStatus(ExamApplication::REJECTED, 'Wrong photo', $this->admin);
         $this->assertFalse($this->applicant->profileLocked());
-        $this->post(route('applicant.personal.save'), ['name' => 'Fixed after rejection'])->assertSessionHasNoErrors();
+        $this->post(route('applicant.personal.save'), $this->requiredPersonalDetails(['name' => 'Fixed after rejection']))->assertSessionHasNoErrors();
         $this->assertSame('Fixed after rejection', $this->applicant->applicantProfile->fresh()->name);
 
         $this->get(route('applicant.personal'))->assertOk()->assertDontSee(__('Your details are locked.'));

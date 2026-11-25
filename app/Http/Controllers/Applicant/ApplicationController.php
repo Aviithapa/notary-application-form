@@ -16,6 +16,7 @@ use App\Models\Ward;
 use App\Support\NepaliDate;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -72,6 +73,9 @@ class ApplicationController extends Controller
     public function qualifications()
     {
         $user = $this->user();
+        if ($redirect = $this->personalDetailsFirst($user)) {
+            return $redirect;
+        }
         $saved = $user->qualifications()->with('media')->get();
 
         return view('admin.pages.applicant.qualifications', [
@@ -86,6 +90,9 @@ class ApplicationController extends Controller
     public function saveQualifications(QualificationsRequest $request)
     {
         $user = $this->user();
+        if ($redirect = $this->personalDetailsFirst($user)) {
+            return $redirect;
+        }
         $fields = ['university_name', 'passed_year', 'level', 'division', 'percentage'];
 
         $this->syncRows($user->qualifications(), $request, 'qualifications', $fields,
@@ -110,6 +117,9 @@ class ApplicationController extends Controller
     public function trainings()
     {
         $user = $this->user();
+        if ($redirect = $this->personalDetailsFirst($user)) {
+            return $redirect;
+        }
         $saved = $user->trainings()->with('media')->get();
 
         return view('admin.pages.applicant.trainings', [
@@ -124,6 +134,9 @@ class ApplicationController extends Controller
     public function saveTrainings(TrainingsRequest $request)
     {
         $user = $this->user();
+        if ($redirect = $this->personalDetailsFirst($user)) {
+            return $redirect;
+        }
         $fields = ['training_name', 'certificate_number', 'organization', 'issue_date_ad', 'issue_date_bs'];
 
         $this->syncRows($user->trainings(), $request, 'trainings', $fields,
@@ -154,6 +167,19 @@ class ApplicationController extends Controller
         return Auth::user();
     }
 
+    /**
+     * The later steps open only once the required personal details are complete.
+     * Locked profiles can still be viewed (read-only), whatever their state.
+     */
+    private function personalDetailsFirst(User $user): ?RedirectResponse
+    {
+        if ($user->applicationProgress()['personal'] || $user->profileLocked()) {
+            return null;
+        }
+
+        return redirect()->route('applicant.personal')
+            ->with('error', __('Complete the required personal details (marked *) before moving to the next step.'));
+    }
 
     private function municipalitiesOf($districtId): Collection
     {
