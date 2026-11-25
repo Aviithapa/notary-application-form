@@ -36,7 +36,7 @@ class ExamApplicationTest extends TestCase
         $user->roles()->attach(Role::where('name', RoleEnum::APPLICANT)->value('id'));
         if ($withForm) {
             $this->completeProfile($user, ['name' => 'Test Applicant']);
-            $user->qualifications()->create(['university_name' => 'TU', 'level' => 'LLB']);
+            $this->completeQualifications($user, ['LLB']);
         }
 
         return $user;
@@ -255,7 +255,7 @@ class ExamApplicationTest extends TestCase
         $this->get(route('applicant.applications.show', $application))->assertOk()
             ->assertSee($application->application_number)
             ->assertSee('Test Applicant')->assertSee('परीक्षण आवेदक')->assertSee('12-34-56789')->assertSee('2047-02-01')
-            ->assertSee('TU')->assertSee('LLB')
+            ->assertSee('Tribhuvan University')->assertSee('LLB')->assertSee(__('Transcript'))
             ->assertSee('Notary orientation')
             ->assertSee(route('lookup.media', $application->getFirstMedia('signature')), false);
 

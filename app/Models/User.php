@@ -138,7 +138,8 @@ class User extends Authenticatable
         return [
             // Personal details only count once every required field and upload is in place
             'personal' => (bool) $this->applicantProfile()->with('media')->first()?->isComplete(),
-            'qualifications' => $this->qualifications()->exists(),
+            // SLC, +2 and Bachelor, each with its transcript and character certificate
+            'qualifications' => ApplicantQualification::setIsComplete($this->qualifications()->with('media')->get()),
             'trainings' => $this->trainings()->exists(),
         ];
     }

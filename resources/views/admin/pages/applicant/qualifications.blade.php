@@ -12,14 +12,36 @@
             <div class="card-body">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 applicant-section-title">
                     <h5 class="m-0"><i class="bi bi-mortarboard me-1"></i> {{ __('Academic qualifications') }}</h5>
+                </div>
+                <p class="text-muted small">
+                    <span class="text-danger fw-semibold">*</span>
+                    {{ __('SLC / SEE, +2 and Bachelor are required. Every qualification needs its transcript and character certificate.') }}
+                </p>
+
+                {{-- SLC, +2 and Bachelor: always shown, cannot be removed --}}
+                <div class="d-flex flex-column gap-3">
+                    @foreach ($rows as $i => $row)
+                        @continue(! array_key_exists($i, \App\Models\ApplicantQualification::REQUIRED_LEVELS))
+                        @include('admin.pages.applicant.partials.qualification-row', [
+                            'i' => $i,
+                            'row' => $row,
+                            'model' => isset($row['id']) ? $saved->get((int) $row['id']) : null,
+                        ])
+                    @endforeach
+                </div>
+
+                {{-- Master, LLB, LLM and so on --}}
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-4 mb-2">
+                    <h6 class="m-0">{{ __('Other qualifications') }}</h6>
                     <button type="button" class="btn btn-sm btn-outline-primary" data-add-row="qualification-template" data-rows="qualification-rows">
                         <i class="bi bi-plus-lg"></i> {{ __('Add qualification') }}
                     </button>
                 </div>
-                <p class="text-muted small">{{ __('Add each degree or certificate you have passed, starting with the highest.') }}</p>
+                <p class="text-muted small mb-2">{{ __('Add any higher qualification, such as LLB, Master or LLM.') }}</p>
 
                 <div class="d-flex flex-column gap-3 applicant-rows" id="qualification-rows">
                     @foreach ($rows as $i => $row)
+                        @continue(array_key_exists($i, \App\Models\ApplicantQualification::REQUIRED_LEVELS))
                         @include('admin.pages.applicant.partials.qualification-row', [
                             'i' => $i,
                             'row' => $row,
@@ -31,7 +53,7 @@
         </div>
 
         <datalist id="qualification-levels">
-            @foreach (['SLC / SEE', 'Intermediate / +2', 'Bachelor', 'Bachelor of Laws (LLB)', 'Master', 'Master of Laws (LLM)', 'M.Phil', 'PhD'] as $level)
+            @foreach (['Bachelor of Laws (LLB)', 'Master', 'Master of Laws (LLM)', 'M.Phil', 'PhD'] as $level)
                 <option value="{{ __($level) }}"></option>
             @endforeach
         </datalist>

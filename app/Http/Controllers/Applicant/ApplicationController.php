@@ -82,7 +82,7 @@ class ApplicationController extends Controller
             'step' => 'qualifications',
             'progress' => $user->applicationProgress(),
             'locked' => $user->profileLocked(),
-            'rows' => $this->rows('qualifications', $saved, ['university_name', 'passed_year', 'level', 'division', 'percentage']),
+            'rows' => $this->qualificationRows($saved),
             'saved' => $saved->keyBy('id'),
         ]);
     }
@@ -97,6 +97,13 @@ class ApplicationController extends Controller
 
         $this->syncRows($user->qualifications(), $request, 'qualifications', $fields,
             function (ApplicantQualification $qualification, array $row, int|string $index) use ($request) {
+                // Transcript and character certificate: single files, a new upload replaces the old one
+                foreach (array_keys(ApplicantQualification::REQUIRED_DOCUMENTS) as $collection) {
+                    if ($request->hasFile("qualifications.$index.$collection")) {
+                        $qualification->addMediaFromRequest("qualifications.$index.$collection")->toMediaCollection($collection);
+                    }
+                }
+
                 $qualification->media()
                     ->where('collection_name', ApplicantQualification::DOCUMENTS)
                     ->whereIn('id', $row['remove_documents'] ?? [])
@@ -107,7 +114,7 @@ class ApplicationController extends Controller
                     $qualification->addMedia($file)->toMediaCollection(ApplicantQualification::DOCUMENTS);
                 }
             },
-            fn (int|string $index) => $request->hasFile("qualifications.$index.documents"),
+            fn (int|string $index) => $request->hasFile("qualifications.$index"),
         );
 
         return redirect()->route('applicant.trainings')
@@ -117,7 +124,7 @@ class ApplicationController extends Controller
     public function trainings()
     {
         $user = $this->user();
-        if ($redirect = $this->personalDetailsFirst($user)) {
+        if ($redirect = $this->personalDetailsFirst($user) ?? $this->qualificationsFirst($user)) {
             return $redirect;
         }
         $saved = $user->trainings()->with('media')->get();
@@ -134,7 +141,7 @@ class ApplicationController extends Controller
     public function saveTrainings(TrainingsRequest $request)
     {
         $user = $this->user();
-        if ($redirect = $this->personalDetailsFirst($user)) {
+        if ($redirect = $this->personalDetailsFirst($user) ?? $this->qualificationsFirst($user)) {
             return $redirect;
         }
         $fields = ['training_name', 'certificate_number', 'organization', 'issue_date_ad', 'issue_date_bs'];
@@ -179,6 +186,49 @@ class ApplicationController extends Controller
 
         return redirect()->route('applicant.personal')
             ->with('error', __('Complete the required personal details (marked *) before moving to the next step.'));
+    }
+
+    /** Trainings open once SLC, +2 and Bachelor (with their documents) are saved. */
+    private function qualificationsFirst(User $user): ?RedirectResponse
+    {
+        if ($user->applicationProgress()['qualifications'] || $user->profileLocked()) {
+            return null;
+        }
+
+        return redirect()->route('applicant.qualifications')
+            ->with('error', __('Add your SLC / SEE, +2 and Bachelor qualifications with their transcript and character certificate first.'));
+    }
+
+    /**
+     * Qualification rows: the submitted input after a failed validation; otherwise the
+     * SLC, +2 and Bachelor slots (filled from saved records where there is one) followed
+     * by any other saved qualifications.
+     */
+    private function qualificationRows(Collection $saved): array
+    {
+        if (is_array(old('qualifications'))) {
+            return old('qualifications');
+        }
+
+        $fields = ['university_name', 'passed_year', 'level', 'division', 'percentage'];
+        $remaining = $saved->keyBy('id');
+        $rows = [];
+
+        foreach (ApplicantQualification::REQUIRED_LEVELS as $slot => $level) {
+            $match = $remaining->first(fn (ApplicantQualification $q) => $q->isLevel($level));
+            $rows[$slot] = $match
+                ? ['id' => $match->id] + $match->only($fields)
+                : ['id' => null, 'level' => $level];
+            if ($match) {
+                $remaining->forget($match->id);
+            }
+        }
+
+        foreach ($remaining->values() as $i => $qualification) {
+            $rows[$i] = ['id' => $qualification->id] + $qualification->only($fields);
+        }
+
+        return $rows;
     }
 
     private function municipalitiesOf($districtId): Collection

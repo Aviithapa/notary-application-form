@@ -96,15 +96,18 @@
                     <tbody>
                         @foreach ($user->qualifications as $qualification)
                             <tr>
-                                <td class="fw-semibold">{{ $qualification->level ?: '—' }}</td>
+                                <td class="fw-semibold">{{ $qualification->level ? __($qualification->level) : '—' }}</td>
                                 <td>{{ $qualification->university_name ?: '—' }}</td>
                                 <td>{{ $qualification->passed_year ?: '—' }}</td>
                                 <td>{{ $qualification->division ? __($qualification->division) : '—' }}</td>
                                 <td>{{ $qualification->percentage ?: '—' }}</td>
                                 <td>
                                     <div class="d-flex flex-wrap gap-2">
-                                        @forelse ($qualification->getMedia(\App\Models\ApplicantQualification::DOCUMENTS) as $document)
-                                            @include('admin.pages.applicant.partials.media-link', ['media' => $document, 'caption' => ($qualification->level ?: __('Qualification')) . ' · ' . $document->file_name])
+                                        @forelse ($qualification->allDocuments() as $document)
+                                            @php
+                                                $kind = \App\Models\ApplicantQualification::REQUIRED_DOCUMENTS[$document->collection_name] ?? null;
+                                            @endphp
+                                            @include('admin.pages.applicant.partials.media-link', ['media' => $document, 'caption' => ($qualification->level ? __($qualification->level) : __('Qualification')) . ' · ' . ($kind ? __($kind) : $document->file_name)])
                                         @empty
                                             <span class="text-muted">—</span>
                                         @endforelse

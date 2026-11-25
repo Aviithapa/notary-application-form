@@ -678,5 +678,15 @@
     "Enter the date of birth in B.S. or A.D.": "जन्म मिति वि.सं. वा ई.सं. मा लेख्नुहोस्।",
     "This field is required.": "यो विवरण अनिवार्य छ।",
     "Complete the required personal details (marked *) before moving to the next step.": "अर्को चरणमा जानुअघि अनिवार्य (* चिन्ह लगाइएको) व्यक्तिगत विवरण पूरा गर्नुहोस्।",
-    "Required. These must be filled in before you can continue to the next step.": "अनिवार्य। अर्को चरणमा जानुअघि यी विवरण भर्नुपर्छ।"
+    "Required. These must be filled in before you can continue to the next step.": "अनिवार्य। अर्को चरणमा जानुअघि यी विवरण भर्नुपर्छ।",
+    "Transcript": "ट्रान्सक्रिप्ट (लब्धाङ्कपत्र)",
+    "Character certificate": "चारित्रिक प्रमाणपत्र",
+    "Other qualification": "अन्य योग्यता",
+    "Other qualifications": "अन्य योग्यताहरू",
+    "Other documents (optional)": "अन्य कागजात (ऐच्छिक)",
+    "E.g. equivalence or provisional certificate. You can select several files, up to 2 MB each.": "जस्तै समकक्षता वा अस्थायी प्रमाणपत्र। एकभन्दा बढी फाइल छान्न सकिन्छ, प्रत्येक २ MB सम्म।",
+    "SLC / SEE, +2 and Bachelor are required. Every qualification needs its transcript and character certificate.": "एसएलसी / एसईई, +२ र स्नातक अनिवार्य छन्। हरेक योग्यताको ट्रान्सक्रिप्ट र चारित्रिक प्रमाणपत्र चाहिन्छ।",
+    "Add any higher qualification, such as LLB, Master or LLM.": "एलएलबी, स्नातकोत्तर वा एलएलएम जस्ता थप योग्यता थप्नुहोस्।",
+    "Add your SLC / SEE, +2 and Bachelor qualifications with their transcript and character certificate first.": "पहिले एसएलसी / एसईई, +२ र स्नातक योग्यता ट्रान्सक्रिप्ट र चारित्रिक प्रमाणपत्रसहित थप्नुहोस्।",
+    "This qualification is required.": "यो योग्यता अनिवार्य छ।"
 }

@@ -52,7 +52,13 @@ class ApplicantApplicationTest extends TestCase
 
         $this->completeProfile($user);
         $this->get(route('applicant.personal'))->assertOk()->assertSee(__('Date of birth'));
-        $this->get(route('applicant.qualifications'))->assertOk()->assertSee(__('Add qualification'));
+        $this->get(route('applicant.qualifications'))->assertOk()->assertSee(__('Add qualification'))
+            ->assertSee('name="qualifications[slc][transcript]"', false)
+            ->assertSee('name="qualifications[plus_two][character]"', false)
+            ->assertSee('name="qualifications[bachelor][level]" value="Bachelor"', false);
+        // Trainings open only once SLC, +2 and Bachelor are complete
+        $this->get(route('applicant.trainings'))->assertRedirect(route('applicant.qualifications'));
+        $this->completeQualifications($user);
         $this->get(route('applicant.trainings'))->assertOk()->assertSee(__('Add training'));
     }
 
@@ -139,38 +145,78 @@ class ApplicantApplicationTest extends TestCase
             ->assertSessionHasErrors('dob_bs');
     }
 
+    public function test_slc_plus_two_and_bachelor_are_required_with_transcript_and_character(): void
+    {
+        $user = $this->applicant();
+        $this->completeProfile($user);
+        $this->actingAs($user)->from(route('applicant.qualifications'));
+
+        // Nothing submitted: every field and both documents of the three required rows
+        $empty = array_fill_keys(array_keys(ApplicantQualification::REQUIRED_LEVELS), ['university_name' => '']);
+        $this->post(route('applicant.qualifications.save'), ['qualifications' => $empty])
+            ->assertRedirect(route('applicant.qualifications'))
+            ->assertSessionHasErrors([
+                'qualifications.slc.university_name', 'qualifications.slc.passed_year', 'qualifications.slc.division',
+                'qualifications.slc.percentage', 'qualifications.slc.transcript', 'qualifications.slc.character',
+                'qualifications.plus_two.transcript', 'qualifications.bachelor.character',
+            ]);
+        $this->assertSame(__('This field is required.'), session('errors')->first('qualifications.slc.transcript'));
+        // A required row cannot be left out of the form
+        $rows = $this->requiredQualificationRows();
+        unset($rows['bachelor']);
+        $this->post(route('applicant.qualifications.save'), ['qualifications' => $rows])
+            ->assertSessionHasErrors('qualifications.bachelor');
+        // An extra row needs its documents too
+        $this->post(route('applicant.qualifications.save'), ['qualifications' => $this->requiredQualificationRows() + [
+            5 => ['university_name' => 'TU', 'level' => 'LLB', 'passed_year' => '2072', 'division' => 'First', 'percentage' => '65'],
+        ]])->assertSessionHasErrors(['qualifications.5.transcript', 'qualifications.5.character']);
+        $this->assertSame(0, $user->qualifications()->count());
+    }
+
     public function test_qualifications_are_created_updated_and_removed(): void
     {
         $user = $this->applicant();
         $this->completeProfile($user);
         $this->actingAs($user);
 
-        $this->post(route('applicant.qualifications.save'), [
-            'qualifications' => [
-                0 => ['university_name' => 'Tribhuvan University', 'level' => 'LLB', 'passed_year' => '2070', 'division' => 'First', 'percentage' => '65',
-                    'documents' => [UploadedFile::fake()->create('a.pdf', 50, 'application/pdf'), UploadedFile::fake()->image('b.jpg')]],
-                1 => ['university_name' => 'NEB', 'level' => '+2'],
-                2 => ['university_name' => '', 'level' => ''], // blank row is skipped
-            ],
-        ])->assertSessionHasNoErrors()->assertRedirect(route('applicant.trainings'));
+        $this->post(route('applicant.qualifications.save'), ['qualifications' => $this->requiredQualificationRows() + [
+            0 => ['university_name' => 'Tribhuvan University', 'level' => 'LLB', 'passed_year' => '2070', 'division' => 'First', 'percentage' => '65',
+                'transcript' => UploadedFile::fake()->image('t.jpg'), 'character' => UploadedFile::fake()->image('c.jpg'),
+                'documents' => [UploadedFile::fake()->create('a.pdf', 50, 'application/pdf'), UploadedFile::fake()->image('b.jpg')]],
+            1 => ['university_name' => '', 'level' => ''], // blank extra row is skipped
+        ]])->assertSessionHasNoErrors()->assertRedirect(route('applicant.trainings'));
 
-        $this->assertSame(2, $user->qualifications()->count());
+        $this->assertSame(4, $user->qualifications()->count());
+        $this->assertTrue($user->applicationProgress()['qualifications']);
+        $slc = $user->qualifications()->where('level', 'SLC / SEE')->firstOrFail();
+        $this->assertNotNull($slc->getFirstMedia(ApplicantQualification::TRANSCRIPT));
+        $this->assertNotNull($slc->getFirstMedia(ApplicantQualification::CHARACTER));
         $llb = $user->qualifications()->where('level', 'LLB')->firstOrFail();
         $documents = $llb->getMedia(ApplicantQualification::DOCUMENTS);
         $this->assertCount(2, $documents);
 
-        // Keep LLB (drop one document, add one), drop the +2 row
-        $this->post(route('applicant.qualifications.save'), [
-            'qualifications' => [
-                0 => ['id' => $llb->id, 'university_name' => 'TU', 'level' => 'LLB',
-                    'remove_documents' => [$documents[0]->id],
-                    'documents' => [UploadedFile::fake()->create('c.pdf', 50, 'application/pdf')]],
-            ],
-        ])->assertSessionHasNoErrors();
+        // The page puts the saved records back in their slots
+        $this->get(route('applicant.qualifications'))->assertOk()
+            ->assertSee('name="qualifications[slc][id]" value="' . $slc->id . '"', false)
+            ->assertSee('value="Tribhuvan University"', false);
 
-        $this->assertSame(1, $user->qualifications()->count());
-        $this->assertSame('TU', $llb->fresh()->university_name);
-        $this->assertCount(2, $llb->fresh()->getMedia(ApplicantQualification::DOCUMENTS));
+        // Saved files don't need choosing again; the level of a required row can't be changed;
+        // drop the LLB row
+        $rows = $this->requiredQualificationRows(withFiles: false);
+        foreach ($user->qualifications()->get() as $saved) {
+            foreach (ApplicantQualification::REQUIRED_LEVELS as $slot => $level) {
+                if ($saved->level === $level) {
+                    $rows[$slot]['id'] = $saved->id;
+                }
+            }
+        }
+        $rows['slc']['level'] = 'PhD';
+        $rows['slc']['university_name'] = 'NEB';
+        $this->post(route('applicant.qualifications.save'), ['qualifications' => $rows])->assertSessionHasNoErrors();
+
+        $this->assertSame(3, $user->qualifications()->count());
+        $this->assertSame(['NEB', 'SLC / SEE'], [$slc->fresh()->university_name, $slc->fresh()->level]);
+        $this->assertModelMissing($llb);
     }
 
     public function test_another_users_qualification_id_cannot_be_edited(): void
@@ -190,6 +236,7 @@ class ApplicantApplicationTest extends TestCase
     {
         $user = $this->applicant();
         $this->completeProfile($user);
+        $this->completeQualifications($user);
 
         $this->actingAs($user)->post(route('applicant.trainings.save'), [
             'trainings' => [

@@ -3,11 +3,12 @@
 namespace Tests\Concerns;
 
 use App\Models\ApplicantProfile;
+use App\Models\ApplicantQualification;
 use App\Models\User;
 use App\Models\Ward;
 use Illuminate\Http\UploadedFile;
 
-/** Builds applicant profiles with every required personal detail. Needs a faked media disk. */
+/** Builds applicant profiles and qualifications with everything required. Needs a faked media disk. */
 trait CreatesApplicantProfile
 {
     /** Required personal-detail fields, as the personal details form submits them. */
@@ -45,5 +46,34 @@ trait CreatesApplicantProfile
         }
 
         return $profile;
+    }
+
+    /** SLC, +2 and Bachelor (plus any $extraLevels), each with a transcript and character certificate. */
+    protected function completeQualifications(User $user, array $extraLevels = []): void
+    {
+        foreach ([...array_values(ApplicantQualification::REQUIRED_LEVELS), ...$extraLevels] as $i => $level) {
+            $qualification = $user->qualifications()->create([
+                'level' => $level, 'university_name' => 'Tribhuvan University',
+                'passed_year' => (string) (2060 + $i * 2), 'division' => 'First', 'percentage' => '70',
+            ]);
+            foreach (array_keys(ApplicantQualification::REQUIRED_DOCUMENTS) as $collection) {
+                $qualification->addMedia(UploadedFile::fake()->image("$collection.jpg"))->toMediaCollection($collection);
+            }
+        }
+    }
+
+    /** A complete qualifications submission for the slots: 'slc', 'plus_two', 'bachelor'. */
+    protected function requiredQualificationRows(bool $withFiles = true): array
+    {
+        $rows = [];
+        foreach (array_keys(ApplicantQualification::REQUIRED_LEVELS) as $i => $slot) {
+            $rows[$slot] = ['university_name' => 'Board ' . $slot, 'passed_year' => (string) (2060 + $i * 2), 'division' => 'First', 'percentage' => '70'];
+            if ($withFiles) {
+                $rows[$slot]['transcript'] = UploadedFile::fake()->image('transcript.jpg');
+                $rows[$slot]['character'] = UploadedFile::fake()->create('character.pdf', 50, 'application/pdf');
+            }
+        }
+
+        return $rows;
     }
 }

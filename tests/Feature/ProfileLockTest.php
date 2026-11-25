@@ -27,7 +27,7 @@ class ProfileLockTest extends TestCase
 
         $this->applicant = $this->userWithRole(RoleEnum::APPLICANT);
         $this->completeProfile($this->applicant, ['name' => 'Original Name']);
-        $this->applicant->qualifications()->create(['university_name' => 'TU', 'level' => 'LLB']);
+        $this->completeQualifications($this->applicant);
         $this->admin = $this->userWithRole(RoleEnum::ADMIN);
 
         $exam = Service::create([
@@ -83,7 +83,7 @@ class ProfileLockTest extends TestCase
         $this->post(route('applicant.trainings.save'), ['trainings' => [['training_name' => 'New']]])->assertSessionHas('error');
 
         $this->assertSame('Original Name', $this->applicant->applicantProfile->fresh()->name);
-        $this->assertSame(1, $this->applicant->qualifications()->count());
+        $this->assertSame(3, $this->applicant->qualifications()->count());
         $this->assertSame(0, $this->applicant->trainings()->count());
     }
 
