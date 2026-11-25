@@ -156,6 +156,30 @@ class ExamApplicationTest extends TestCase
         $this->get(route('applicant.exams.apply.form', $exam))->assertRedirect(route('applicant.applications'));
     }
 
+    public function test_application_form_shows_how_to_pay(): void
+    {
+        $this->today('2026-11-10');
+        $exam = $this->exam();
+        $this->actingAs($this->applicant());
+
+        // Council default: the Global IME QR and account from config/payment.php
+        $this->get(route('applicant.exams.apply.form', $exam))->assertOk()
+            ->assertSee(__('How to pay'))
+            ->assertSee(asset(config('payment.qr_image')), false)
+            ->assertSee(config('payment.account_number'))
+            ->assertSee(config('payment.account_name'));
+
+        // A service's own QR and instructions replace the default
+        $exam->service->update(['payment_details' => "Pay at the council office\nCounter 3"]);
+        $qr = $exam->service->addMedia(UploadedFile::fake()->image('service-qr.png'))->toMediaCollection(\App\Models\Service::PAYMENT_QR);
+        $this->get(route('applicant.exams.apply.form', $exam))->assertOk()
+            ->assertSee(route('lookup.media', $qr), false)->assertDontSee(asset(config('payment.qr_image')), false)
+            ->assertSee('Pay at the council office')->assertSee('Counter 3')->assertDontSee(config('payment.account_number'));
+
+        // Applicants may open the service QR (but still not other people's files)
+        $this->get(route('lookup.media', $qr))->assertOk();
+    }
+
     public function test_free_service_needs_no_voucher(): void
     {
         $this->today('2026-11-10');

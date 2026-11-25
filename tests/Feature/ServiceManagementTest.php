@@ -132,6 +132,29 @@ class ServiceManagementTest extends TestCase
         $this->assertModelMissing($withExam);
     }
 
+    public function test_admin_sets_and_removes_a_service_payment_qr(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake(config('media-library.disk_name'));
+        $this->actingAs($this->userWithRole(RoleEnum::ADMIN));
+        $this->get(route('services.create'))->assertOk()->assertSee(__('Council default QR'));
+
+        $this->post(route('services.store'), $this->serviceData([
+            'payment_qr' => \Illuminate\Http\UploadedFile::fake()->image('qr.png'),
+            'payment_details' => 'Account 123',
+        ]))->assertSessionHasNoErrors();
+        $service = Service::where('name', 'Notary licence')->firstOrFail();
+        $this->assertNotNull($service->getFirstMedia(Service::PAYMENT_QR));
+        $this->assertSame(['Account 123'], $service->paymentLines());
+        $this->get(route('services.edit', $service))->assertOk()->assertSee(__('This service\'s own QR'));
+
+        $this->put(route('services.update', $service), $this->serviceData(['remove_payment_qr' => '1', 'payment_details' => '']))
+            ->assertSessionHasNoErrors();
+        $service->refresh();
+        $this->assertNull($service->getFirstMedia(Service::PAYMENT_QR));
+        $this->assertSame(asset(config('payment.qr_image')), $service->paymentQrUrl());
+        $this->assertStringContainsString(config('payment.account_number'), implode(' ', $service->paymentLines()));
+    }
+
     public function test_applicants_cannot_manage_services(): void
     {
         $this->actingAs($this->userWithRole(RoleEnum::APPLICANT));

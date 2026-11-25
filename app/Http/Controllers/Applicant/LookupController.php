@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Applicant;
 use App\Http\Controllers\Controller;
 use App\Models\District;
 use App\Models\Municipality;
+use App\Models\Service;
 use App\Support\NepaliDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,7 +57,10 @@ class LookupController extends Controller
         $user = $request->user();
         $isAdmin = in_array($user->mainRole()?->name, ['admin', 'super_admin'], true);
 
-        abort_unless($isAdmin || (int) $media->model?->user_id === $user->id, 403);
+        // A service's payment QR is shown to applicants; everything else only to its owner or an admin
+        $isPaymentQr = $media->model instanceof Service && $media->collection_name === Service::PAYMENT_QR;
+
+        abort_unless($isAdmin || $isPaymentQr || (int) $media->model?->user_id === $user->id, 403);
 
         return $media->toInlineResponse($request);
     }

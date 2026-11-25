@@ -86,9 +86,36 @@
                     <div class="card">
                         <div class="card-body">
                             <h5 class="applicant-section-title"><i class="bi bi-receipt me-1"></i> {{ __('Payment details') }}</h5>
-                            <p class="text-muted small">
-                                {{ __('Deposit the fee at the bank and upload a clear photo or scan of the deposit voucher.') }}
-                            </p>
+
+                            {{-- How to pay: scan the QR or deposit at the bank, then upload the voucher below --}}
+                            <div class="how-to-pay mb-3">
+                                <a href="{{ $exam->service->paymentQrUrl() }}" class="how-to-pay-qr" data-gallery-item data-caption="{{ __('Payment QR') }}"
+                                    title="{{ __('Tap to enlarge') }}">
+                                    <img src="{{ $exam->service->paymentQrUrl() }}" alt="{{ __('Payment QR') }}">
+                                </a>
+                                <div class="how-to-pay-text">
+                                    <div class="fw-semibold mb-1"><i class="bi bi-qr-code-scan me-1"></i> {{ __('How to pay') }}</div>
+                                    <ol class="small mb-2 ps-3">
+                                        <li>{{ __('Pay :fee by scanning the QR with your banking or wallet app, or deposit it at the bank.', ['fee' => $money($fee)]) }}</li>
+                                        <li>{{ __('Keep the voucher or payment receipt.') }}</li>
+                                        <li>{{ __('Enter the amount paid and upload a clear photo of the voucher below.') }}</li>
+                                    </ol>
+                                    <ul class="list-unstyled small mb-2 how-to-pay-account">
+                                        @foreach ($exam->service->paymentLines() as $line)
+                                            <li>{{ $line }}</li>
+                                        @endforeach
+                                    </ul>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <a href="{{ $exam->service->paymentQrUrl() }}" download class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-download me-1"></i> {{ __('Download QR') }}
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-light" onclick="this.closest('.how-to-pay').querySelector('.how-to-pay-qr').click()">
+                                            <i class="bi bi-zoom-in me-1"></i> {{ __('Enlarge') }}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label class="form-label" for="paid_amount">{{ __('Amount paid') }} *</label>
@@ -199,6 +226,12 @@
             width: 44px; height: 44px; border-radius: 12px;
             background: rgba(0, 56, 147, .08); color: #003893; font-size: 1.35rem;
         }
+        .how-to-pay { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; padding: .9rem; border: 1px dashed #c7d0e3; border-radius: 10px; background: #f8f9fc; }
+        .how-to-pay-qr { flex: 0 0 240px; width: 240px; border-radius: 8px; overflow: hidden; background: #fff; border: 1px solid #e3e8f4; }
+        .how-to-pay-qr img { width: 100%; height: auto; display: block; }
+        .how-to-pay-text { flex: 1 1 260px; min-width: 0; }
+        .how-to-pay-account li { font-family: SFMono-Regular, Menlo, Consolas, monospace; }
+        @media (max-width: 575.98px) { .how-to-pay-qr { flex-basis: 100%; width: 100%; } }
         .upload-preview {
             height: 140px; border: 1px dashed #c7d0e3; border-radius: 8px; background: #f8f9fc;
             display: flex; align-items: center; justify-content: center; overflow: hidden; color: #98a6c2;

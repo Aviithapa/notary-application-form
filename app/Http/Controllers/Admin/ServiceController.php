@@ -31,7 +31,7 @@ class ServiceController extends Controller
 
     public function store(ServiceRequest $request)
     {
-        Service::create($request->serviceData());
+        $this->savePaymentQr($request, Service::create($request->serviceData()));
 
         return redirect()->route('services.index')->with('success', __('Service created.'));
     }
@@ -44,6 +44,7 @@ class ServiceController extends Controller
     public function update(ServiceRequest $request, Service $service)
     {
         $service->update($request->serviceData());
+        $this->savePaymentQr($request, $service);
 
         return redirect()->route('services.index')->with('success', __('Service updated.'));
     }
@@ -57,5 +58,15 @@ class ServiceController extends Controller
         $service->delete();
 
         return redirect()->route('services.index')->with('success', __('Service deleted.'));
+    }
+
+    /** Replaces or removes the service's own payment QR; without one the council default is shown. */
+    private function savePaymentQr(ServiceRequest $request, Service $service): void
+    {
+        if ($request->hasFile(Service::PAYMENT_QR)) {
+            $service->addMediaFromRequest(Service::PAYMENT_QR)->toMediaCollection(Service::PAYMENT_QR);
+        } elseif ($request->boolean('remove_payment_qr')) {
+            $service->clearMediaCollection(Service::PAYMENT_QR);
+        }
     }
 }
