@@ -11,6 +11,7 @@ use Illuminate\Support\Collection;
  * SLC, +2 and Bachelor rows (keys 'slc', 'plus_two', 'bachelor') are always required;
  * extra rows (numeric keys) are required in full once anything is entered in them.
  * Every qualification needs a transcript and a character certificate.
+ * A draft save (the "Save" button) skips the required checks; see isDraft().
  */
 class QualificationsRequest extends FormRequest
 {
@@ -40,12 +41,26 @@ class QualificationsRequest extends FormRequest
         $this->merge(['qualifications' => $rows]);
     }
 
+    /**
+     * "Save" (action=save) stores whatever has been entered and stays on the page, so nothing is
+     * required yet; formats and file sizes are still checked. "Save and continue" checks everything.
+     */
+    public function isDraft(): bool
+    {
+        return $this->input('action') === 'save';
+    }
+
     public function rules(): array
     {
-        $rules = ['qualifications' => ['required', 'array', 'max:20']];
+        $rules = [
+            'action' => ['nullable', 'in:save,continue'],
+            'qualifications' => [$this->isDraft() ? 'nullable' : 'required', 'array', 'max:20'],
+        ];
 
-        foreach (array_keys(ApplicantQualification::REQUIRED_LEVELS) as $slot) {
-            $rules["qualifications.$slot"] = ['required', 'array'];
+        if (! $this->isDraft()) {
+            foreach (array_keys(ApplicantQualification::REQUIRED_LEVELS) as $slot) {
+                $rules["qualifications.$slot"] = ['required', 'array'];
+            }
         }
 
         foreach ((array) $this->input('qualifications', []) as $index => $row) {
@@ -53,7 +68,7 @@ class QualificationsRequest extends FormRequest
                 continue;
             }
 
-            $required = $this->isRequiredSlot($index) || $this->isFilled($index, $row);
+            $required = ! $this->isDraft() && ($this->isRequiredSlot($index) || $this->isFilled($index, $row));
             $presence = $required ? 'required' : 'nullable';
             $saved = isset($row['id']) ? $this->saved()->get((int) $row['id']) : null;
             $key = "qualifications.$index";

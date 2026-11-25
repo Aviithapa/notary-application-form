@@ -173,6 +173,39 @@ class ApplicantApplicationTest extends TestCase
         $this->assertSame(0, $user->qualifications()->count());
     }
 
+    public function test_save_keeps_a_partly_filled_form_and_stays_on_the_page(): void
+    {
+        $user = $this->applicant();
+        $this->completeProfile($user);
+        $this->actingAs($user);
+
+        $this->get(route('applicant.qualifications'))->assertOk()
+            ->assertSee('name="action" value="save"', false)->assertSee('name="action" value="continue"', false);
+
+        // Only SLC partly filled, with its transcript; +2 and Bachelor left empty
+        $this->post(route('applicant.qualifications.save'), ['action' => 'save', 'qualifications' => [
+            'slc' => ['university_name' => 'NEB', 'transcript' => UploadedFile::fake()->image('t.jpg')],
+            'plus_two' => ['university_name' => ''],
+            'bachelor' => ['university_name' => ''],
+        ]])->assertSessionHasNoErrors()->assertRedirect(route('applicant.qualifications'));
+
+        $slc = $user->qualifications()->sole();
+        $this->assertSame(['NEB', 'SLC / SEE'], [$slc->university_name, $slc->level]);
+        $this->assertNotNull($slc->getFirstMedia(ApplicantQualification::TRANSCRIPT));
+        $this->assertFalse($user->applicationProgress()['qualifications']);
+        $this->get(route('applicant.trainings'))->assertRedirect(route('applicant.qualifications'));
+
+        // File checks still apply to a draft
+        $this->post(route('applicant.qualifications.save'), ['action' => 'save', 'qualifications' => [
+            'slc' => ['id' => $slc->id, 'character' => UploadedFile::fake()->create('c.exe', 10, 'application/octet-stream')],
+        ]])->assertSessionHasErrors('qualifications.slc.character');
+
+        // "Save and continue" checks everything
+        $this->post(route('applicant.qualifications.save'), ['action' => 'continue', 'qualifications' => [
+            'slc' => ['id' => $slc->id, 'university_name' => 'NEB'],
+        ]])->assertSessionHasErrors(['qualifications.slc.character', 'qualifications.plus_two']);
+    }
+
     public function test_qualifications_are_created_updated_and_removed(): void
     {
         $user = $this->applicant();

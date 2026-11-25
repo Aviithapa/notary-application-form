@@ -71,9 +71,15 @@
                     {{ __('Next') }} <i class="bi bi-arrow-right ms-1"></i>
                 </a>
             @else
-                <button type="submit" class="btn btn-primary" style="background-color: #003893; border-color: #003893;">
-                    {{ __('Save and continue') }} <i class="bi bi-arrow-right ms-1"></i>
-                </button>
+                <div class="d-flex flex-wrap justify-content-end gap-2">
+                    {{-- Saves what is entered so far and stays here; required fields can be finished later --}}
+                    <button type="submit" name="action" value="save" class="btn btn-outline-primary" title="{{ __('Save what you have entered and stay on this page') }}">
+                        <i class="bi bi-floppy me-1"></i> {{ __('Save') }}
+                    </button>
+                    <button type="submit" name="action" value="continue" class="btn btn-primary" style="background-color: #003893; border-color: #003893;">
+                        {{ __('Save and continue') }} <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </div>
             @endif
         </div>
     </form>

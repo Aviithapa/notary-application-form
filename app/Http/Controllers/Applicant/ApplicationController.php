@@ -115,7 +115,15 @@ class ApplicationController extends Controller
                 }
             },
             fn (int|string $index) => $request->hasFile("qualifications.$index"),
+            // A required row's level is always filled in, so it alone doesn't make a row worth saving
+            blankIgnoring: ['level'],
         );
+
+        // "Save" keeps the applicant on this page to carry on later
+        if ($request->isDraft()) {
+            return redirect()->route('applicant.qualifications')
+                ->with('success', __('Qualifications saved. You can continue later.'));
+        }
 
         return redirect()->route('applicant.trainings')
             ->with('success', __('Qualifications saved.'));
@@ -273,6 +281,7 @@ class ApplicationController extends Controller
         callable $afterSave,
         callable $hasUpload,
         ?callable $prepare = null,
+        array $blankIgnoring = [],
     ): void {
         $existing = $relation->get()->keyBy('id');
         $kept = [];
@@ -286,7 +295,7 @@ class ApplicationController extends Controller
             $model = isset($row['id']) ? $existing->get((int) $row['id']) : null;
 
             if (! $model) {
-                if (! array_filter($data, 'filled') && ! $hasUpload($index)) {
+                if (! array_filter(Arr::except($data, $blankIgnoring), 'filled') && ! $hasUpload($index)) {
                     continue;
                 }
                 $model = $relation->make();
