@@ -141,7 +141,7 @@ class ExamApplicationController extends Controller
         }
         if ($application->exam->service->requires_application_form && ! $this->formComplete($user)) {
             return redirect()->route('applicant.personal')
-                ->with('error', __('Complete your personal details and qualifications before applying.'));
+                ->with('error', __('Complete your personal details, qualifications and Bar / Notary Council certificate before applying.'));
         }
 
         return null;
@@ -160,7 +160,7 @@ class ExamApplicationController extends Controller
 
         if ($exam->service->requires_application_form && ! $this->formComplete($user)) {
             return redirect()->route('applicant.personal')
-                ->with('error', __('Complete your personal details and qualifications before applying.'));
+                ->with('error', __('Complete your personal details, qualifications and Bar / Notary Council certificate before applying.'));
         }
 
         return null;
@@ -196,11 +196,9 @@ class ExamApplicationController extends Controller
         return Auth::user();
     }
 
-    /** The application form counts as complete once personal details and qualifications are saved. */
+    /** The application form is complete once every step has its required details and documents. */
     private function formComplete(User $user): bool
     {
-        $progress = $user->applicationProgress();
-
-        return $progress['personal'] && $progress['qualifications'];
+        return ! in_array(false, $user->applicationProgress(), true);
     }
 }

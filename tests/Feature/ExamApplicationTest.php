@@ -37,6 +37,7 @@ class ExamApplicationTest extends TestCase
         if ($withForm) {
             $this->completeProfile($user, ['name' => 'Test Applicant']);
             $this->completeQualifications($user, ['LLB']);
+            $this->completeCouncilTraining($user);
         }
 
         return $user;

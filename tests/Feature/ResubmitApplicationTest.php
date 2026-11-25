@@ -32,6 +32,7 @@ class ResubmitApplicationTest extends TestCase
         $this->applicant = $this->userWithRole(RoleEnum::APPLICANT);
         $this->completeProfile($this->applicant, ['name' => 'Wrong Name']);
         $this->completeQualifications($this->applicant);
+        $this->completeCouncilTraining($this->applicant);
         $this->admin = $this->userWithRole(RoleEnum::ADMIN);
 
         $exam = Service::create([

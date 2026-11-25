@@ -265,6 +265,31 @@ class ApplicantApplicationTest extends TestCase
         $this->assertSame('Theirs', $theirs->fresh()->university_name);
     }
 
+    public function test_council_certificate_and_id_card_are_required(): void
+    {
+        $user = $this->applicant();
+        $this->completeProfile($user);
+        $this->completeQualifications($user);
+        $this->actingAs($user);
+
+        $this->get(route('applicant.trainings'))->assertOk()
+            ->assertSee(__('Nepal Bar Council / Nepal Notary Council'))
+            ->assertSee('name="trainings[council][id_card_front]"', false)
+            ->assertSee('name="trainings[council][id_card_back]"', false);
+        $this->assertFalse($user->applicationProgress()['trainings']);
+
+        $this->from(route('applicant.trainings'))
+            ->post(route('applicant.trainings.save'), ['trainings' => ['council' => ['certificate_number' => '']]])
+            ->assertRedirect(route('applicant.trainings'))
+            ->assertSessionHasErrors([
+                'trainings.council.organization', 'trainings.council.certificate_number',
+                'trainings.council.certificate', 'trainings.council.id_card_front', 'trainings.council.id_card_back',
+            ]);
+        $this->post(route('applicant.trainings.save'), ['trainings' => [['training_name' => 'Only another training']]])
+            ->assertSessionHasErrors('trainings.council');
+        $this->assertSame(0, $user->trainings()->count());
+    }
+
     public function test_trainings_save_with_ad_date_and_certificate(): void
     {
         $user = $this->applicant();
@@ -273,19 +298,34 @@ class ApplicantApplicationTest extends TestCase
 
         $this->actingAs($user)->post(route('applicant.trainings.save'), [
             'trainings' => [
-                ['training_name' => 'Notary orientation', 'organization' => 'NPC', 'certificate_number' => 'C-101',
+                'council' => ['organization' => 'Nepal Notary Council', 'certificate_number' => 'NNC-77',
+                    'training_name' => 'Tampered name', 'issue_date_bs' => '2080-01-01',
+                    'certificate' => UploadedFile::fake()->create('licence.pdf', 100, 'application/pdf'),
+                    'id_card_front' => UploadedFile::fake()->image('front.jpg'),
+                    'id_card_back' => UploadedFile::fake()->image('back.jpg')],
+                0 => ['training_name' => 'Notary orientation', 'organization' => 'NPC', 'certificate_number' => 'C-101',
                     'issue_date_ad' => '2024-04-13', 'certificate' => UploadedFile::fake()->image('cert.png')],
             ],
         ])->assertSessionHasNoErrors()->assertRedirect(route('dashboard'));
 
-        $training = $user->trainings()->firstOrFail();
+        $council = $user->trainings()->where('certificate_number', 'NNC-77')->sole();
+        $this->assertSame(ApplicantTraining::COUNCIL_NAME, $council->training_name);
+        $this->assertNotNull($council->getFirstMedia(ApplicantTraining::ID_CARD_BACK));
+        $this->assertTrue($user->applicationProgress()['trainings']);
+
+        $training = $user->trainings()->where('training_name', 'Notary orientation')->sole();
         $this->assertSame('2081-01-01', $training->issue_date_bs);
         $this->assertNotNull($training->getFirstMedia(ApplicantTraining::CERTIFICATE));
 
-        $this->post(route('applicant.trainings.save'), [
-            'trainings' => [['id' => $training->id, 'training_name' => 'Notary orientation', 'remove_certificate' => '1']],
-        ])->assertSessionHasNoErrors();
+        // Saved council files aren't asked for again; the other training's certificate can be removed
+        $this->get(route('applicant.trainings'))->assertOk()
+            ->assertSee('name="trainings[council][id]" value="' . $council->id . '"', false);
+        $this->post(route('applicant.trainings.save'), ['trainings' => [
+            'council' => ['id' => $council->id, 'organization' => 'Nepal Notary Council', 'certificate_number' => 'NNC-77'],
+            0 => ['id' => $training->id, 'training_name' => 'Notary orientation', 'remove_certificate' => '1'],
+        ]])->assertSessionHasNoErrors();
         $this->assertNull($training->fresh()->getFirstMedia(ApplicantTraining::CERTIFICATE));
+        $this->assertNotNull($council->fresh()->getFirstMedia(ApplicantTraining::CERTIFICATE));
     }
 
     public function test_uploaded_files_are_only_served_to_their_owner(): void

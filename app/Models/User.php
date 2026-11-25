@@ -140,7 +140,8 @@ class User extends Authenticatable
             'personal' => (bool) $this->applicantProfile()->with('media')->first()?->isComplete(),
             // SLC, +2 and Bachelor, each with its transcript and character certificate
             'qualifications' => ApplicantQualification::setIsComplete($this->qualifications()->with('media')->get()),
-            'trainings' => $this->trainings()->exists(),
+            // The Nepal Bar Council / Nepal Notary Council entry with its certificate and ID card
+            'trainings' => $this->trainings()->with('media')->get()->contains->isCompleteCouncil(),
         ];
     }
 

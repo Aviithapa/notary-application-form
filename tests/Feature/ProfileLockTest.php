@@ -28,6 +28,7 @@ class ProfileLockTest extends TestCase
         $this->applicant = $this->userWithRole(RoleEnum::APPLICANT);
         $this->completeProfile($this->applicant, ['name' => 'Original Name']);
         $this->completeQualifications($this->applicant);
+        $this->completeCouncilTraining($this->applicant);
         $this->admin = $this->userWithRole(RoleEnum::ADMIN);
 
         $exam = Service::create([
@@ -84,7 +85,7 @@ class ProfileLockTest extends TestCase
 
         $this->assertSame('Original Name', $this->applicant->applicantProfile->fresh()->name);
         $this->assertSame(3, $this->applicant->qualifications()->count());
-        $this->assertSame(0, $this->applicant->trainings()->count());
+        $this->assertSame(1, $this->applicant->trainings()->count());
     }
 
     public function test_lock_stays_after_results(): void

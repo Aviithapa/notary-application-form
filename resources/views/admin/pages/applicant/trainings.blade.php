@@ -10,16 +10,30 @@
 
         <div class="card">
             <div class="card-body">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 applicant-section-title">
-                    <h5 class="m-0"><i class="bi bi-award me-1"></i> {{ __('Trainings') }}</h5>
+                <h5 class="applicant-section-title"><i class="bi bi-award me-1"></i> {{ __('Trainings') }}</h5>
+                <p class="text-muted small">
+                    <span class="text-danger fw-semibold">*</span>
+                    {{ __('The Nepal Bar Council / Nepal Notary Council certificate and both sides of the updated Bar Council ID card are required. Other trainings are optional.') }}
+                </p>
+
+                {{-- Nepal Bar Council / Nepal Notary Council: always shown, cannot be removed --}}
+                @include('admin.pages.applicant.partials.training-row', [
+                    'i' => \App\Models\ApplicantTraining::COUNCIL_SLOT,
+                    'row' => $rows[\App\Models\ApplicantTraining::COUNCIL_SLOT] ?? [],
+                    'model' => isset($rows[\App\Models\ApplicantTraining::COUNCIL_SLOT]['id']) ? $saved->get((int) $rows[\App\Models\ApplicantTraining::COUNCIL_SLOT]['id']) : null,
+                ])
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-4 mb-2">
+                    <h6 class="m-0">{{ __('Other trainings') }}</h6>
                     <button type="button" class="btn btn-sm btn-outline-primary" data-add-row="training-template" data-rows="training-rows">
                         <i class="bi bi-plus-lg"></i> {{ __('Add training') }}
                     </button>
                 </div>
-                <p class="text-muted small">{{ __('Add any trainings you have completed. Leave this empty if you have none.') }}</p>
+                <p class="text-muted small mb-2">{{ __('Add any other trainings you have completed (optional).') }}</p>
 
                 <div class="d-flex flex-column gap-3 applicant-rows" id="training-rows">
                     @foreach ($rows as $i => $row)
+                        @continue($i === \App\Models\ApplicantTraining::COUNCIL_SLOT)
                         @include('admin.pages.applicant.partials.training-row', [
                             'i' => $i,
                             'row' => $row,

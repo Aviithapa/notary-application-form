@@ -141,7 +141,7 @@ class ApplicationController extends Controller
             'step' => 'trainings',
             'progress' => $user->applicationProgress(),
             'locked' => $user->profileLocked(),
-            'rows' => $this->rows('trainings', $saved, ['training_name', 'certificate_number', 'organization', 'issue_date_ad', 'issue_date_bs']),
+            'rows' => $this->trainingRows($saved),
             'saved' => $saved->keyBy('id'),
         ]);
     }
@@ -156,14 +156,17 @@ class ApplicationController extends Controller
 
         $this->syncRows($user->trainings(), $request, 'trainings', $fields,
             function (ApplicantTraining $training, array $row, int|string $index) use ($request) {
-                if ($request->hasFile("trainings.$index.certificate")) {
-                    $training->addMediaFromRequest("trainings.$index.certificate")
-                        ->toMediaCollection(ApplicantTraining::CERTIFICATE);
-                } elseif (! empty($row['remove_certificate'])) {
+                // Certificate and (for the council entry) the ID card sides; a new upload replaces the old one
+                foreach (array_keys(ApplicantTraining::COUNCIL_DOCUMENTS) as $collection) {
+                    if ($request->hasFile("trainings.$index.$collection")) {
+                        $training->addMediaFromRequest("trainings.$index.$collection")->toMediaCollection($collection);
+                    }
+                }
+                if (! $request->hasFile("trainings.$index.certificate") && ! empty($row['remove_certificate'])) {
                     $training->clearMediaCollection(ApplicantTraining::CERTIFICATE);
                 }
             },
-            fn (int|string $index) => $request->hasFile("trainings.$index.certificate"),
+            fn (int|string $index) => $request->hasFile("trainings.$index"),
             function (array $data) {
                 [$data['issue_date_ad'], $data['issue_date_bs']] =
                     NepaliDate::reconcile($data['issue_date_ad'] ?? null, $data['issue_date_bs'] ?? null);
@@ -205,6 +208,30 @@ class ApplicationController extends Controller
 
         return redirect()->route('applicant.qualifications')
             ->with('error', __('Add your SLC / SEE, +2 and Bachelor qualifications with their transcript and character certificate first.'));
+    }
+
+    /**
+     * Training rows: the submitted input after a failed validation; otherwise the council entry
+     * (from its saved record if there is one) followed by the other saved trainings.
+     */
+    private function trainingRows(Collection $saved): array
+    {
+        if (is_array(old('trainings'))) {
+            return old('trainings');
+        }
+
+        $fields = ['training_name', 'certificate_number', 'organization', 'issue_date_ad', 'issue_date_bs'];
+        $council = $saved->first(fn (ApplicantTraining $t) => $t->isCouncil());
+
+        $rows = [ApplicantTraining::COUNCIL_SLOT => $council
+            ? ['id' => $council->id] + $council->only($fields)
+            : ['id' => null, 'training_name' => ApplicantTraining::COUNCIL_NAME]];
+
+        foreach ($saved->reject(fn ($t) => $t->is($council))->values() as $i => $training) {
+            $rows[$i] = ['id' => $training->id] + $training->only($fields);
+        }
+
+        return $rows;
     }
 
     /**
@@ -251,21 +278,6 @@ class ApplicationController extends Controller
         return $municipalityId
             ? Ward::where('municipality_id', $municipalityId)->orderBy('ward_number')->get(['id', 'ward_number'])
             : collect();
-    }
-
-    /**
-     * Rows for a repeatable section: the submitted input after a failed validation,
-     * otherwise the saved records, otherwise one empty row to start with.
-     */
-    private function rows(string $key, Collection $saved, array $fields): array
-    {
-        if (is_array(old($key))) {
-            return old($key);
-        }
-
-        $rows = $saved->map(fn ($model) => ['id' => $model->id] + $model->only($fields))->all();
-
-        return $rows ?: [array_fill_keys(['id', ...$fields], null)];
     }
 
     /**

@@ -143,16 +143,23 @@
                     <tbody>
                         @foreach ($user->trainings as $training)
                             <tr>
-                                <td class="fw-semibold">{{ $training->training_name ?: '—' }}</td>
-                                <td>{{ $training->organization ?: '—' }}</td>
+                                <td class="fw-semibold">{{ $training->training_name ? __($training->training_name) : '—' }}</td>
+                                <td>{{ $training->organization ? __($training->organization) : '—' }}</td>
                                 <td>{{ $training->certificate_number ?: '—' }}</td>
                                 <td class="text-nowrap">{{ $date($training->issue_date_bs, $training->issue_date_ad) ?? '—' }}</td>
                                 <td>
-                                    @if ($certificate = $training->getFirstMedia(\App\Models\ApplicantTraining::CERTIFICATE))
-                                        @include('admin.pages.applicant.partials.media-link', ['media' => $certificate, 'caption' => __('Certificate') . ' · ' . ($training->training_name ?: $certificate->file_name)])
-                                    @else
-                                        <span class="text-muted">—</span>
-                                    @endif
+                                    <div class="d-flex flex-wrap gap-2">
+                                        @forelse ($training->allDocuments() as $document)
+                                            @php
+                                                $kind = $document->collection_name === \App\Models\ApplicantTraining::CERTIFICATE
+                                                    ? __('Certificate')
+                                                    : __(\App\Models\ApplicantTraining::COUNCIL_DOCUMENTS[$document->collection_name]);
+                                            @endphp
+                                            @include('admin.pages.applicant.partials.media-link', ['media' => $document, 'caption' => $kind . ' · ' . ($training->training_name ? __($training->training_name) : $document->file_name)])
+                                        @empty
+                                            <span class="text-muted">—</span>
+                                        @endforelse
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach

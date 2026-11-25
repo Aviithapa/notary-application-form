@@ -11,7 +11,7 @@
     @unless ($formComplete)
         <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2">
             <i class="bi bi-exclamation-triangle"></i>
-            <span>{{ __('Complete your personal details and qualifications before applying.') }}</span>
+            <span>{{ __('Complete your personal details, qualifications and Bar / Notary Council certificate before applying.') }}</span>
             <a href="{{ route('applicant.personal') }}" class="alert-link ms-auto">{{ __('Complete application form') }} →</a>
         </div>
     @endunless

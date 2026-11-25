@@ -455,7 +455,7 @@
     "Closed": "बन्द",
     "Complete application form": "आवेदन फाराम पूरा गर्नुहोस्",
     "Complete application form to apply": "आवेदन दिन फाराम पूरा गर्नुहोस्",
-    "Complete your personal details and qualifications before applying.": "आवेदन दिनुअघि व्यक्तिगत विवरण र योग्यता पूरा गर्नुहोस्।",
+    "Complete your personal details, qualifications and Bar / Notary Council certificate before applying.": "आवेदन दिनुअघि व्यक्तिगत विवरण, योग्यता र बार / नोटरी काउन्सिल प्रमाणपत्र पूरा गर्नुहोस्।",
     "Double fee": "दोब्बर दस्तुर",
     "Double fee last date (दोब्बर दस्तुर)": "दोब्बर दस्तुरसहितको अन्तिम मिति",
     "Double fee period": "दोब्बर दस्तुर अवधि",
@@ -691,5 +691,17 @@
     "This qualification is required.": "यो योग्यता अनिवार्य छ।",
     "Save": "सेभ गर्नुहोस्",
     "Qualifications saved. You can continue later.": "योग्यता सेभ भयो। पछि जारी राख्न सक्नुहुन्छ।",
-    "Save what you have entered and stay on this page": "भरेको विवरण सेभ गरी यही पृष्ठमा रहनुहोस्"
+    "Save what you have entered and stay on this page": "भरेको विवरण सेभ गरी यही पृष्ठमा रहनुहोस्",
+    "Nepal Bar Council / Nepal Notary Council": "नेपाल बार काउन्सिल / नेपाल नोटरी पब्लिक परिषद्",
+    "Nepal Bar Council": "नेपाल बार काउन्सिल",
+    "Nepal Notary Council": "नेपाल नोटरी पब्लिक परिषद्",
+    "Nepal Bar Council / Nepal Notary Council certificate": "नेपाल बार काउन्सिल / नेपाल नोटरी पब्लिक परिषद्को प्रमाणपत्र",
+    "Nepal Bar Council updated ID card (front)": "नेपाल बार काउन्सिलको अद्यावधिक परिचयपत्र (अगाडि)",
+    "Nepal Bar Council updated ID card (back)": "नेपाल बार काउन्सिलको अद्यावधिक परिचयपत्र (पछाडि)",
+    "Issued by": "जारी गर्ने निकाय",
+    "Licence / certificate number": "इजाजतपत्र / प्रमाणपत्र नम्बर",
+    "Other trainings": "अन्य तालिमहरू",
+    "Other training": "अन्य तालिम",
+    "The Nepal Bar Council / Nepal Notary Council certificate and both sides of the updated Bar Council ID card are required. Other trainings are optional.": "नेपाल बार काउन्सिल / नेपाल नोटरी पब्लिक परिषद्को प्रमाणपत्र र बार काउन्सिलको अद्यावधिक परिचयपत्रको दुवै पाटा अनिवार्य छन्। अन्य तालिम ऐच्छिक हुन्।",
+    "Add any other trainings you have completed (optional).": "तपाईंले पूरा गरेका अन्य तालिम थप्नुहोस् (ऐच्छिक)।"
 }

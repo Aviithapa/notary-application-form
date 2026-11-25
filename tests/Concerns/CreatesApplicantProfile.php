@@ -4,6 +4,7 @@ namespace Tests\Concerns;
 
 use App\Models\ApplicantProfile;
 use App\Models\ApplicantQualification;
+use App\Models\ApplicantTraining;
 use App\Models\User;
 use App\Models\Ward;
 use Illuminate\Http\UploadedFile;
@@ -75,5 +76,26 @@ trait CreatesApplicantProfile
         }
 
         return $rows;
+    }
+
+    /** The required Nepal Bar Council / Nepal Notary Council entry with its certificate and ID card. */
+    protected function completeCouncilTraining(User $user): ApplicantTraining
+    {
+        $training = $user->trainings()->create([
+            'training_name' => ApplicantTraining::COUNCIL_NAME, 'organization' => 'Nepal Bar Council', 'certificate_number' => 'NBC-1234',
+        ]);
+        foreach (array_keys(ApplicantTraining::COUNCIL_DOCUMENTS) as $collection) {
+            $training->addMedia(UploadedFile::fake()->image("$collection.jpg"))->toMediaCollection($collection);
+        }
+
+        return $training;
+    }
+
+    /** A complete application form: personal details, SLC/+2/Bachelor and the council entry. */
+    protected function completeApplicationForm(User $user, array $profile = [], array $extraLevels = []): void
+    {
+        $this->completeProfile($user, $profile);
+        $this->completeQualifications($user, $extraLevels);
+        $this->completeCouncilTraining($user);
     }
 }
