@@ -326,6 +326,12 @@ class ApplicantApplicationTest extends TestCase
         ]])->assertSessionHasNoErrors();
         $this->assertNull($training->fresh()->getFirstMedia(ApplicantTraining::CERTIFICATE));
         $this->assertNotNull($council->fresh()->getFirstMedia(ApplicantTraining::CERTIFICATE));
+
+        // "Save and apply for exam" goes to the exams list
+        $this->get(route('applicant.trainings'))->assertSee('name="action" value="apply"', false);
+        $this->post(route('applicant.trainings.save'), ['action' => 'apply', 'trainings' => [
+            'council' => ['id' => $council->id, 'organization' => 'Nepal Notary Council', 'certificate_number' => 'NNC-77'],
+        ]])->assertSessionHasNoErrors()->assertRedirect(route('applicant.exams'));
     }
 
     public function test_uploaded_files_are_only_served_to_their_owner(): void

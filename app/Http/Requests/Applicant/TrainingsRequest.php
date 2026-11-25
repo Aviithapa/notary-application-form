@@ -40,6 +40,7 @@ class TrainingsRequest extends FormRequest
         $saved = $this->savedCouncil();
 
         $rules = [
+            'action' => ['nullable', 'in:save,apply'],
             'trainings' => ['required', 'array', 'max:20'],
             'trainings.*.id' => ['nullable', 'integer'],
             'trainings.*.training_name' => $text,

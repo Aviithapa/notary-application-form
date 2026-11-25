@@ -57,9 +57,15 @@
                     {{ __('My applications') }} <i class="bi bi-arrow-right ms-1"></i>
                 </a>
             @else
-                <button type="submit" class="btn btn-success">
-                    <i class="bi bi-check2-circle me-1"></i> {{ __('Save application') }}
-                </button>
+                <div class="d-flex flex-wrap justify-content-end gap-2">
+                    <button type="submit" name="action" value="save" class="btn btn-outline-success">
+                        <i class="bi bi-check2-circle me-1"></i> {{ __('Save application') }}
+                    </button>
+                    {{-- Saves, then opens the list of exams that are taking applications --}}
+                    <button type="submit" name="action" value="apply" class="btn btn-primary" style="background-color: #003893; border-color: #003893;">
+                        {{ __('Save and apply for exam') }} <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </div>
             @endif
         </div>
     </form>

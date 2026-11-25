@@ -175,6 +175,12 @@ class ApplicationController extends Controller
             },
         );
 
+        // "Save and apply for exam" goes straight to the exams open for applications
+        if ($request->input('action') === 'apply') {
+            return redirect()->route('applicant.exams')
+                ->with('success', __('Your application details have been saved. Choose an exam to apply for.'));
+        }
+
         return redirect()->route('dashboard')
             ->with('success', __('Your application details have been saved.'));
     }
