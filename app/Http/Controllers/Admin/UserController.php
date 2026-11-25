@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Filters\UserFilter;
+use App\Enums\RoleEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\ApiResponser;
 use App\Http\Requests\User\AdminUserCreateRequest;
@@ -11,7 +12,6 @@ use App\Mail\AdminCreateUser;
 use App\Models\Role;
 use App\Models\User;
 use App\Repositories\User\UserRepository;
-use App\Services\User\UserGetter;
 use App\Services\User\UserUpdater;
 use Exception;
 use Illuminate\Http\Request;
@@ -26,11 +26,43 @@ class UserController extends Controller
         $this->userRepository = $userRepository;
     }
 
+    /** Filters for the user list: how far an applicant has filled in the application form. */
+    public const FORM_FILTERS = ['complete', 'incomplete', 'not_started'];
+
     public function index(Request $request)
     {
-        $users = $this->userRepository->getPaginatedList($request, 'user');
-        $roles = Role::all();
-        return view('admin.pages.user.index', compact('users', 'request', 'roles'));
+        $search = trim((string) $request->query('search'));
+        $role = $request->query('role');
+        $form = in_array($request->query('form'), self::FORM_FILTERS, true) ? $request->query('form') : null;
+
+        $users = User::query()
+            ->with(['roles', 'applicantProfile.media', 'latestExamApplication'])
+            ->withCount(['qualifications', 'trainings', 'examApplications'])
+            ->when($search !== '', function ($query) use ($search) {
+                $like = '%' . $search . '%';
+                $query->where(fn ($q) => $q->where('username', 'like', $like)
+                    ->orWhere('email', 'like', $like)
+                    ->orWhereHas('applicantProfile', fn ($p) => $p->where('name', 'like', $like)
+                        ->orWhere('name_np', 'like', $like)
+                        ->orWhere('citizenship_number', 'like', $like)
+                        ->orWhere('phone', 'like', $like)));
+            })
+            ->when($role, fn ($query) => $query->whereHas('roles', fn ($r) => $r->where('name', $role)))
+            ->when($form === 'complete', fn ($query) => $query->has('applicantProfile')->has('qualifications'))
+            ->when($form === 'incomplete', fn ($query) => $query->has('applicantProfile')->doesntHave('qualifications'))
+            ->when($form === 'not_started', fn ($query) => $query->doesntHave('applicantProfile')
+                ->whereHas('roles', fn ($r) => $r->where('name', RoleEnum::APPLICANT)))
+            ->latest('id')
+            ->paginate(25)
+            ->withQueryString();
+
+        return view('admin.pages.user.index', [
+            'users' => $users,
+            'roles' => Role::orderBy('name')->get(),
+            'search' => $search,
+            'role' => $role,
+            'form' => $form,
+        ]);
     }
 
     public function create()
@@ -70,9 +102,18 @@ class UserController extends Controller
         return view('admin.pages.user.edit', compact('user', 'roles'));
     }
 
-    public function show(UserGetter $userGetter, $id)
+    /** Everything about one user: account, application form, applications and payment vouchers. */
+    public function show(User $user)
     {
-        return $userGetter->show($id);
+        $user->loadApplicationForm()->load([
+            'roles',
+            'examApplications' => fn ($query) => $query->with(['exam.service', 'media'])->latest('id'),
+        ]);
+
+        return view('admin.pages.user.show', [
+            'user' => $user,
+            'progress' => $user->applicationProgress(),
+        ]);
     }
 
     public function destroy(UserUpdater $userUpdater, $id)

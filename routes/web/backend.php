@@ -12,11 +12,13 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\PasswordResetController;
  
 Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['auth'])->name('dashboard');
-Route::resource('dashboard/user', UserController::class)->middleware(['auth']);
 
 // CMS 
 Route::middleware(['auth', 'admin:admin,super_admin'])->group(function () {
-    
+
+    // User management (admins only: it can change anyone's role)
+    Route::resource('dashboard/user', UserController::class);
+
     Route::get('change-password', [PasswordResetController::class, 'showChangePassword'])->name('change.password');
     Route::post('change-password', [PasswordResetController::class, 'updatePassword'])->name('password.update');
 

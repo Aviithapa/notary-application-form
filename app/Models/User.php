@@ -103,6 +103,11 @@ class User extends Authenticatable
         return $this->hasMany(ExamApplication::class);
     }
 
+    public function latestExamApplication()
+    {
+        return $this->hasOne(ExamApplication::class)->latestOfMany();
+    }
+
     /** Loads the applicant form (profile with places and files, qualifications, trainings) for display. */
     public function loadApplicationForm(): static
     {
