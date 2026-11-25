@@ -2,7 +2,7 @@
 
 @section('content')
 
-    <div class="npc__auth">
+    <div class="npc__auth npc__auth--stacked">
         <div class="npc__auth-card">
             @include('auth.partials.panel')
 
@@ -58,6 +58,8 @@
                 </p>
             </div>
         </div>
+
+        @include('auth.partials.bank-details')
     </div>
 
 @endsection

@@ -153,6 +153,17 @@ class RegistrationAndPasswordResetTest extends TestCase
         Mail::assertNothingQueued();
     }
 
+    public function test_login_page_shows_the_council_bank_account(): void
+    {
+        $this->get('/login')->assertOk()
+            ->assertSee(__('Pay fees to'))
+            ->assertSee(config('payment.account_number'))
+            ->assertSee(config('payment.account_name'))
+            ->assertSee(asset(config('payment.qr_image')), false);
+        // Only on the login page
+        $this->get(route('register'))->assertOk()->assertDontSee(__('Pay fees to'));
+    }
+
     public function test_auth_pages_render(): void
     {
         $this->get(route('register'))->assertOk()->assertSee(__('Create an account'));

@@ -669,5 +669,10 @@
     "Keep the voucher or payment receipt.": "भौचर वा भुक्तानी रसिद राख्नुहोस्।",
     "Enter the amount paid and upload a clear photo of the voucher below.": "तल तिरेको रकम लेखी भौचरको स्पष्ट फोटो अपलोड गर्नुहोस्।",
     "Download QR": "QR डाउनलोड गर्नुहोस्",
-    "Enlarge": "ठूलो बनाउनुहोस्"
+    "Enlarge": "ठूलो बनाउनुहोस्",
+    "Pay fees to": "दस्तुर भुक्तानी गर्ने खाता",
+    "Pay the exam or service fee to this account (or scan the QR), then upload the voucher when you apply.": "परीक्षा वा सेवाको दस्तुर यो खातामा तिर्नुहोस् (वा QR स्क्यान गर्नुहोस्), त्यसपछि आवेदन दिँदा भौचर अपलोड गर्नुहोस्।",
+    "Open the QR full size": "QR पूरा आकारमा खोल्नुहोस्",
+    "Copy": "कपी",
+    "Copied": "कपी भयो"
 }

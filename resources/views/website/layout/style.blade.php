@@ -209,4 +209,34 @@
   font-size: 1.15rem;
   font-weight: 700;
 }
+
+/* Login page: council bank account card under the sign-in box */
+.npc__auth--stacked { flex-direction: column; gap: 1.5rem; }
+.npc__bank {
+    display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center;
+    width: 100%; max-width: 960px; padding: 1.5rem;
+    background: #fff; border-radius: 20px; border-top: 4px solid #003893;
+    box-shadow: 0 12px 32px rgba(0, 32, 84, 0.08);
+}
+.npc__bank-qr { flex: 0 0 280px; max-width: 100%; border: 1px solid #e3e8f4; border-radius: 12px; overflow: hidden; background: #fff; }
+.npc__bank-qr img { display: block; width: 100%; height: auto; }
+.npc__bank-body { flex: 1 1 300px; min-width: 0; }
+.npc__bank-body h3 { font-size: 1.2rem; font-weight: 700; color: #003893; margin-bottom: .35rem; }
+.npc__bank-body h3 i { margin-right: .35rem; }
+.npc__bank-body p { color: #5b6475; font-size: .92rem; margin-bottom: 1rem; }
+.npc__bank-details { display: grid; grid-template-columns: max-content 1fr; gap: .45rem 1rem; margin-bottom: 1rem; font-size: .95rem; }
+.npc__bank-details dt { color: #6b7280; font-weight: 500; }
+.npc__bank-details dd { margin: 0; font-weight: 600; color: #1f2937; word-break: break-word; }
+.npc__bank-number { font-family: SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .04em; }
+.npc__bank-copy {
+    margin-left: .5rem; padding: .15rem .55rem; border: 1px solid #c7d0e3; border-radius: 6px;
+    background: #f5f7fb; color: #003893; font-size: .8rem; cursor: pointer; vertical-align: middle;
+}
+.npc__bank-copy:hover, .npc__bank-copy:focus-visible { background: #e8eefb; }
+@media (max-width: 575.98px) {
+    .npc__bank { padding: 1.1rem; }
+    .npc__bank-qr { flex-basis: 100%; }
+    .npc__bank-details { grid-template-columns: 1fr; gap: .1rem; }
+    .npc__bank-details dd { margin-bottom: .4rem; }
+}
 </style>
