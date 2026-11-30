@@ -19,7 +19,7 @@
                     <h5 class="mb-0">{{ $service ? $service->localized('name') : __('All applications') }}</h5>
                     <div class="text-muted small">
                         {{ trans_choice(':count application|:count applications', $statusCounts->sum()) }}
-                        · <span class="text-warning fw-semibold">{{ $statusCounts[\App\Models\ExamApplication::PENDING] ?? 0 }} {{ __('Pending') }}</span>
+                        · <span class="text-warning fw-semibold">{{ $statusCounts[\App\Models\ExamApplication::PENDING] ?? 0 }} {{ __('Document verification') }}</span>
                     </div>
                 </div>
             </div>

@@ -101,7 +101,7 @@
                             <span class="side-nav-label"> {{ $item['label'] }} </span>
                             @if (!empty($item['badge']))
                                 <span class="badge bg-warning text-dark rounded-pill"
-                                    title="{{ __('Pending') }}">{{ $item['badge'] }}</span>
+                                    title="{{ __('Document verification') }}">{{ $item['badge'] }}</span>
                             @endif
                         </a>
                     </li>

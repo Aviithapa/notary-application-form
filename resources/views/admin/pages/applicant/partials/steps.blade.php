@@ -42,7 +42,7 @@
         <i class="bi bi-lock-fill mt-1"></i>
         <div>
             <strong>{{ __('Your details are locked.') }}</strong>
-            {{ __('An application has been approved, so these details can no longer be changed. Contact the council if something needs correcting.') }}
+            {{ __('The documents of an application have been verified, so these details can no longer be changed. Contact the council if something needs correcting.') }}
         </div>
     </div>
 @endif

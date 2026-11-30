@@ -12,7 +12,7 @@ class EnsureProfileEditable
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->user()?->profileLocked()) {
-            return back()->with('error', __('Your details are locked because an application has been approved. Contact the council to correct them.'));
+            return back()->with('error', __('Your details are locked because the documents of an application have been verified. Contact the council to correct them.'));
         }
 
         return $next($request);

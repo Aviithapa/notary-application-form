@@ -66,7 +66,7 @@ class AccountRoleTest extends TestCase
         $this->post('/login', ['email' => $this->account->email, 'password' => 'secret123'])->assertRedirect(route('dashboard'));
 
         $this->actingAs($this->account)->get(route('dashboard'))->assertOk()
-            ->assertSee(__('Waiting for payment check'))
+            ->assertSee(__('Waiting for voucher verification'))
             ->assertSee(route('account.applications.index', ['tab' => 'rejected']), false)
             ->assertDontSee(__('User Management'))->assertDontSee(route('applicant.personal'), false);
         $this->get(route('change.password'))->assertOk();

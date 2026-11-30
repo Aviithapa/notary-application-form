@@ -57,7 +57,7 @@
                             {{ $user->status === 'active' ? __('Active') : __('Inactive') }}
                         </span>
                         @if ($isApplicant && $user->profileLocked())
-                            <span class="badge bg-info-subtle text-info" title="{{ __('An application has been approved, so these details can no longer be changed. Contact the council if something needs correcting.') }}">
+                            <span class="badge bg-info-subtle text-info" title="{{ __('The documents of an application have been verified, so these details can no longer be changed. Contact the council if something needs correcting.') }}">
                                 <i class="bi bi-lock-fill"></i> {{ __('Details locked') }}
                             </span>
                         @endif

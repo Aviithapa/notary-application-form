@@ -67,18 +67,18 @@ enum ReviewStage: string
         return match ($tab) {
             'review' => __('To review'),
             'rejected' => __('Rejected'),
-            default => $this === self::ACCOUNT ? __('Approved') : __('Ready for admit card'),
+            default => $this === self::ACCOUNT ? __('Voucher verified') : __('Ready for admit card'),
         };
     }
 
     public function waitingLabel(): string
     {
-        return $this === self::ACCOUNT ? __('Waiting for payment check') : __('Waiting for your review');
+        return $this === self::ACCOUNT ? __('Waiting for voucher verification') : __('Waiting for your review');
     }
 
     public function approveLabel(): string
     {
-        return $this === self::ACCOUNT ? __('Approve') : __('Mark ready for admit card');
+        return $this === self::ACCOUNT ? __('Verify voucher') : __('Mark ready for admit card');
     }
 
     /** URL of one of the stage's pages: index, show or decide. */

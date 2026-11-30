@@ -11,9 +11,14 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  * An applicant's application to an exam (application call). Status workflow:
- * pending -> approved -> approved by account (payment checked) -> ready for admit card (sachiv) -> admit card generated -> passed / failed,
+ * each is named for where the application now stands, so its stored value (kept for existing data) reads differently:
+ *   pending               Document verification            (admin checks the documents)
+ *   approved              Voucher verification             (account checks the payment)
+ *   account_approved      Application approved             (sachiv reviews)
+ *   ready_for_admit_card  Ready for admit card generation  (admin generates it)
+ *   admit_card_generated  Admit card generated -> passed / failed
  * with rejected possible before the admit card. For a service without an exam it stops at
- * approved by account (see NO_EXAM_STATUSES). Every change is logged in statusLogs.
+ * application approved (see NO_EXAM_STATUSES). Every change is logged in statusLogs.
  */
 class ExamApplication extends Model implements HasMedia
 {
@@ -42,10 +47,10 @@ class ExamApplication extends Model implements HasMedia
 
     /** Status => [English label, badge classes], in workflow order. */
     public const STATUSES = [
-        self::PENDING => ['Pending', 'bg-warning-subtle text-warning'],
-        self::APPROVED => ['Approved', 'bg-info-subtle text-info'],
-        self::ACCOUNT_APPROVED => ['Approved by account', 'bg-success-subtle text-success'],
-        self::READY_FOR_ADMIT_CARD => ['Ready for admit card', 'bg-primary-subtle text-primary'],
+        self::PENDING => ['Document verification', 'bg-warning-subtle text-warning'],
+        self::APPROVED => ['Voucher verification', 'bg-info-subtle text-info'],
+        self::ACCOUNT_APPROVED => ['Application approved', 'bg-success-subtle text-success'],
+        self::READY_FOR_ADMIT_CARD => ['Ready for admit card generation', 'bg-primary-subtle text-primary'],
         self::ADMIT_CARD_GENERATED => ['Admit card generated', 'bg-dark-subtle text-dark'],
         self::PASSED => ['Passed', 'bg-success-subtle text-success'],
         self::FAILED => ['Failed', 'bg-danger-subtle text-danger'],

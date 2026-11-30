@@ -15,7 +15,7 @@
     };
 
     // Main path shown as steps; rejected / failed are shown on the step where they happened
-    // (a service without an exam stops at approved by account)
+    // (a service without an exam stops at application approved)
     $path = $application->exam->service->requires_exam
         ? [ExamApplication::PENDING, ExamApplication::APPROVED, ExamApplication::ACCOUNT_APPROVED, ExamApplication::READY_FOR_ADMIT_CARD, ExamApplication::ADMIT_CARD_GENERATED, ExamApplication::PASSED]
         : [ExamApplication::PENDING, ExamApplication::APPROVED, ExamApplication::ACCOUNT_APPROVED];
@@ -39,8 +39,8 @@
     ];
     $actionLabel = [
         ExamApplication::PENDING => __('Reopen'),
-        ExamApplication::APPROVED => __('Approve'),
-        ExamApplication::ACCOUNT_APPROVED => $stage ? $stage->approveLabel() : __('Approve payment (account)'),
+        ExamApplication::APPROVED => __('Verify documents'),
+        ExamApplication::ACCOUNT_APPROVED => $stage ? $stage->approveLabel() : __('Verify voucher'),
         ExamApplication::READY_FOR_ADMIT_CARD => __('Mark ready for admit card'),
         ExamApplication::ADMIT_CARD_GENERATED => __('Generate admit card'),
         ExamApplication::PASSED => __('Mark passed'),
@@ -101,7 +101,7 @@
                             <a href="{{ route('applicant.trainings') }}">{{ __('trainings') }}</a> {{ __('if needed.') }}
                         </li>
                         <li>{{ __('Open the resubmit form, replace the voucher, signature or thumbprints if needed, and confirm the declaration.') }}</li>
-                        <li>{{ __('Your application goes back to Pending for the council to review again.') }}</li>
+                        <li>{{ __('Your application goes back to Document verification for the council to review again.') }}</li>
                     </ol>
                     <a href="{{ route('applicant.applications.resubmit.form', $application) }}" class="btn btn-warning">
                         <i class="bi bi-arrow-repeat me-1"></i> {{ __('Edit & resubmit') }}

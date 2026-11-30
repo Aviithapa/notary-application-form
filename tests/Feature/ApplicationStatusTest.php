@@ -206,6 +206,24 @@ class ApplicationStatusTest extends TestCase
         $this->assertMatchesRegularExpression('#' . preg_quote(e($licenceUrl), '#') . '"[^>]*>.*?rounded-pill[^>]*>1<#s', $this->get(route('change.password'))->getContent());
     }
 
+    public function test_status_names_follow_the_verification_steps(): void
+    {
+        $this->assertSame([
+            'pending' => 'Document verification',
+            'approved' => 'Voucher verification',
+            'account_approved' => 'Application approved',
+            'ready_for_admit_card' => 'Ready for admit card generation',
+            'admit_card_generated' => 'Admit card generated',
+            'passed' => 'Passed',
+            'failed' => 'Failed',
+            'rejected' => 'Rejected',
+        ], array_map(fn ($status) => $status[0], ExamApplication::STATUSES));
+
+        foreach (ExamApplication::STATUSES as [$label]) {
+            $this->assertTrue(trans()->has($label, 'np', false), "No Nepali translation for $label");
+        }
+    }
+
     public function test_service_without_exam_has_no_admit_card_or_result_statuses(): void
     {
         $service = Service::create([
@@ -217,11 +235,11 @@ class ApplicationStatusTest extends TestCase
 
         $this->assertSame([ExamApplication::APPROVED, ExamApplication::REJECTED], $application->nextStatuses());
 
-        // List: only Pending / Approved / Rejected tabs and bulk options
+        // List: only Document verification / Voucher verification / Application approved / Rejected tabs and bulk options
         $this->actingAs($this->admin);
         foreach ([route('applications.index', ['service' => $service->id]), route('exams.applications', $call)] as $url) {
-            $page = $this->get($url)->assertOk()->assertSee(__('Pending'))->assertSee(__('Approved'))->assertSee(__('Rejected'))
-                ->assertDontSee(__('Ready for admit card'))->assertDontSee(__('Admit card generated'))
+            $page = $this->get($url)->assertOk()->assertSee(__('Document verification'))->assertSee(__('Voucher verification'))->assertSee(__('Application approved'))->assertSee(__('Rejected'))
+                ->assertDontSee(__('Ready for admit card generation'))->assertDontSee(__('Admit card generated'))
                 ->assertDontSee('>' . __('Passed'), false)->assertDontSee('>' . __('Failed'), false);
         }
 
@@ -230,7 +248,7 @@ class ApplicationStatusTest extends TestCase
         $this->patch(route('exams.applications.status', [$call, $application]), ['status' => ExamApplication::ACCOUNT_APPROVED])->assertSessionHas('success');
         $this->assertSame([ExamApplication::REJECTED], $application->fresh()->nextStatuses());
         $this->get(route('exams.applications.show', [$call, $application]))->assertOk()
-            ->assertDontSee(__('Mark ready for admit card'))->assertDontSee(__('Ready for admit card'));
+            ->assertDontSee(__('Mark ready for admit card'))->assertDontSee(__('Ready for admit card generation'));
         $this->patch(route('exams.applications.status', [$call, $application]), ['status' => ExamApplication::READY_FOR_ADMIT_CARD])->assertSessionHas('error');
 
         // Bulk skips statuses outside the workflow

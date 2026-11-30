@@ -70,7 +70,7 @@
     {{-- Key figures --}}
     <div class="row g-3 mb-3">
         @foreach ([
-            ['label' => __('Pending review'), 'value' => $pending, 'icon' => 'bi-hourglass-split', 'tone' => 'warning', 'url' => route('applications.index', ['status' => ExamApplication::PENDING])],
+            ['label' => __('Document verification'), 'value' => $pending, 'icon' => 'bi-hourglass-split', 'tone' => 'warning', 'url' => route('applications.index', ['status' => ExamApplication::PENDING])],
             ['label' => __('Applications'), 'value' => $total, 'icon' => 'bi-inbox', 'tone' => 'primary', 'url' => route('applications.index')],
             ['label' => __('Open for applications'), 'value' => $openCalls->count(), 'icon' => 'bi-calendar-check', 'tone' => 'success', 'url' => route('exams.index')],
             ['label' => __('Applicants'), 'value' => $dashboard->applicantCount(), 'icon' => 'bi-people', 'tone' => 'info', 'url' => route('user.index'),
@@ -117,7 +117,7 @@
                                         <th>{{ __('Exam') }}</th>
                                         <th>{{ __('Last date') }}</th>
                                         <th class="text-center">{{ __('Applications') }}</th>
-                                        <th class="text-center">{{ __('Pending') }}</th>
+                                        <th class="text-center">{{ __('Document verification') }}</th>
                                         <th></th>
                                     </tr>
                                 </thead>
