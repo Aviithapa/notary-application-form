@@ -235,6 +235,23 @@ class ExamApplication extends Model implements HasMedia
         return $this->hasMany(ExamApplicationStatusLog::class)->latest('id');
     }
 
+    public function latestStatusLog()
+    {
+        return $this->hasOne(ExamApplicationStatusLog::class)->latestOfMany();
+    }
+
+    /** Who has to act next, or null once the result is out or a no-exam application is approved. */
+    public function currentlyWith(): ?string
+    {
+        return match (true) {
+            in_array($this->status, [self::PENDING, self::READY_FOR_ADMIT_CARD, self::ADMIT_CARD_GENERATED], true) => __('Admin'),
+            $this->status === self::APPROVED => __('Account section'),
+            $this->status === self::ACCOUNT_APPROVED && $this->exam->service->requires_exam => __('Sachiv'),
+            $this->status === self::REJECTED => __('Applicant'),
+            default => null,
+        };
+    }
+
     public function latestAccountDecision()
     {
         return $this->latestDecisionOf(ReviewStage::ACCOUNT);
@@ -251,6 +268,16 @@ class ExamApplication extends Model implements HasMedia
         return $this->hasOne(ExamApplicationStatusLog::class)->ofMany(['id' => 'max'], fn ($query) => $query
             ->where('from_status', $stage->waitingStatus())
             ->whereIn('to_status', $stage->decisions()));
+    }
+
+    /** Matches application number, email or the applicant's name; a blank search matches all. */
+    public function scopeSearch($query, string $search)
+    {
+        $like = "%$search%";
+
+        return $query->when($search !== '', fn ($query) => $query->where(fn ($q) => $q->where('application_number', 'like', $like)
+            ->orWhereHas('user', fn ($user) => $user->where('email', 'like', $like)
+                ->orWhereHas('applicantProfile', fn ($profile) => $profile->where('name', 'like', $like)->orWhere('name_np', 'like', $like)))));
     }
 
     /**

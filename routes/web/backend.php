@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\ApplicationStatusController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExamController;
+use App\Http\Controllers\Admin\ExamRecordController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\UserController;
@@ -29,6 +30,9 @@ foreach (ReviewStage::cases() as $stage) {
         Route::patch('{application}', [ReviewController::class, 'decide'])->name('decide');
     });
 }
+
+// Everyone who applied to an exam and the stage each is at
+Route::get('dashboard/sachiv/exams/{exam}', [ExamRecordController::class, 'show'])->middleware(['auth', 'role:sachiv'])->name('sachiv.exams.show');
 
 // CMS 
 Route::middleware(['auth', 'admin:admin,super_admin'])->group(function () {

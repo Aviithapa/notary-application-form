@@ -8,6 +8,7 @@ use App\Models\ExamApplication;
 use App\Models\Role;
 use App\Models\Service;
 use App\Models\User;
+use App\Support\ReviewDashboard;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -99,6 +100,39 @@ class SachivRoleTest extends TestCase
             $this->assertTrue(ExamApplication::reviewTab(ReviewStage::ACCOUNT, 'approved')->whereKey($application->id)->exists());
             $this->assertFalse(ExamApplication::reviewTab(ReviewStage::ACCOUNT, 'rejected')->whereKey($application->id)->exists());
         }
+    }
+
+    public function test_exam_record_shows_every_applicant_and_their_stage(): void
+    {
+        $done = $this->application([ExamApplication::APPROVED, ExamApplication::ACCOUNT_APPROVED]);
+        $exam = $done->exam;
+        $new = $this->userWithRole(RoleEnum::APPLICANT)->examApplications()->create(['exam_id' => $exam->id]);
+        $voucher = $this->userWithRole(RoleEnum::APPLICANT)->examApplications()->create(['exam_id' => $exam->id]);
+        $voucher->changeStatus(ExamApplication::APPROVED, null, $this->admin);
+        $other = $this->application([]);
+        $noExam = $this->application([], false);
+
+        $row = (new ReviewDashboard(ReviewStage::SACHIV))->examRecord()->find($exam->id);
+        $this->assertSame([3, 1, 1, 1, 0], [$row->applications_count, $row->pending_count, $row->approved_count, $row->account_approved_count, $row->rejected_count]);
+
+        $url = route('sachiv.exams.show', $exam);
+        $this->actingAs($this->sachiv)->get(route('dashboard'))->assertOk()->assertSee(__('Exam-wise applicants'))
+            ->assertSee($url . '?status=pending', false)->assertDontSee(route('sachiv.exams.show', $noExam->exam) . '"', false);
+
+        // Everyone on the exam, but only applications that reached the sachiv can be opened
+        $this->get($url)->assertOk()
+            ->assertSee($done->application_number)->assertSee($new->application_number)->assertSee($voucher->application_number)
+            ->assertDontSee($other->application_number)
+            ->assertSee(__('Account section'))
+            ->assertSee(route('sachiv.applications.show', $done), false)
+            ->assertDontSee(route('sachiv.applications.show', $new) . '"', false);
+        $this->get("$url?status=approved")->assertOk()->assertSee($voucher->application_number)->assertDontSee($new->application_number);
+        $this->get("$url?search=" . urlencode($new->user->email))->assertOk()->assertSee($new->application_number)->assertDontSee($done->application_number);
+        $this->get(route('sachiv.exams.show', $noExam->exam))->assertNotFound();
+
+        $account = $this->userWithRole(RoleEnum::ACCOUNT);
+        $this->actingAs($account)->get($url)->assertRedirect('/dashboard');
+        $this->get(route('dashboard'))->assertOk()->assertDontSee(__('Exam-wise applicants'));
     }
 
     public function test_sachiv_only_sees_applications_approved_by_account(): void

@@ -26,12 +26,7 @@ class ReviewController extends Controller
 
         $filtered = fn () => ExamApplication::query()
             ->when($serviceId, fn ($query) => $query->whereHas('exam', fn ($exam) => $exam->where('service_id', $serviceId)))
-            ->when($search !== '', function ($query) use ($search) {
-                $like = "%$search%";
-                $query->where(fn ($q) => $q->where('application_number', 'like', $like)
-                    ->orWhereHas('user', fn ($user) => $user->where('email', 'like', $like)
-                        ->orWhereHas('applicantProfile', fn ($profile) => $profile->where('name', 'like', $like)->orWhere('name_np', 'like', $like))));
-            });
+            ->search($search);
 
         return view('admin.pages.review.index', [
             'stage' => $stage,

@@ -36,6 +36,10 @@
         @endforeach
     </div>
 
+    @if ($stage === \App\Enums\ReviewStage::SACHIV)
+        @include('admin.dashboard.partials.exam-record', ['exams' => $dashboard->examRecord()])
+    @endif
+
     <div class="row g-3">
         <div class="col-xl-7">
             <div class="card">

@@ -728,5 +728,14 @@
     "Sachiv": "सचिव",
     "Waiting for your review": "तपाईंको जाँच गर्न बाँकी",
     "This application is no longer waiting for your review.": "यो आवेदन अब तपाईंको जाँचमा छैन।",
-    "Application :number: :status.": "आवेदन :number: :status।"
+    "Application :number: :status.": "आवेदन :number: :status।",
+    "Exam-wise applicants": "परीक्षा अनुसार आवेदकहरू",
+    "How many applied to each exam and the stage they are at now. Click a number to see the applicants.": "प्रत्येक परीक्षामा कति जनाले आवेदन दिए र अहिले कुन चरणमा छन्। आवेदकहरू हेर्न संख्यामा थिच्नुहोस्।",
+    "Total applied": "जम्मा आवेदक",
+    "Total": "जम्मा",
+    "Current stage": "हालको चरण",
+    "Now with": "हाल कहाँ छ",
+    "Last change": "पछिल्लो परिवर्तन",
+    "Account section": "लेखा शाखा",
+    "Not yet with you": "तपाईंकहाँ आइसकेको छैन"
 }
