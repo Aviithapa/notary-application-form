@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
-    private const DASHBOARD_ROLES = ['admin', 'super_admin', 'noc_user', RoleEnum::APPLICANT];
+    private const DASHBOARD_ROLES = ['admin', 'super_admin', 'noc_user', RoleEnum::APPLICANT, RoleEnum::ACCOUNT];
 
     public function login(LoginRequest $request, EmailOtp $otp)
     {

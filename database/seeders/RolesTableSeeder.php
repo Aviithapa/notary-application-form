@@ -23,5 +23,10 @@ class RolesTableSeeder extends Seeder
             ['name' => 'applicant'],
             ['display_name' => 'Applicant']
         );
+
+        Role::firstOrCreate(
+            ['name' => 'account'],
+            ['display_name' => 'Account']
+        );
     }
 }

@@ -32,16 +32,16 @@
                                             <div class="col-lg-6 col-md-6 col-sm-12"> 
                                                 <div class="mb-3">
                                                     <label class="form-label" for="validationCustom01">Name</label>
-                                                    <input type="text" class="form-control" placeholder="Name" name="username"  required value={{ isset($model) ? $model->username :old('name') }}>
+                                                    <input type="text" class="form-control" placeholder="Name" name="username"  required value="{{ old('username', $model->username ?? '') }}">
                                                       @if($errors->any())
-                                                         {{ $errors->first('name') }}
+                                                         {{ $errors->first('username') }}
                                                       @endif
                                                 </div>
                                             </div> 
                                             <div class="col-lg-6 col-md-6 col-sm-12">
                                                 <div class="mb-3">
                                                     <label class="form-label" for="validationCustom01">Email </label>
-                                                    <input type="email" class="form-control" id="validationCustom01" placeholder="email" name="email"  required value={{ isset($model) ? $model->email : old('email') }}>
+                                                    <input type="email" class="form-control" id="validationCustom01" placeholder="email" name="email"  required value="{{ old('email', $model->email ?? '') }}">
                                                      @if($errors->any())
                                                          {{ $errors->first('email') }}
                                                       @endif
@@ -50,7 +50,8 @@
                                             <div class="col-lg-6 col-md-6 col-sm-12">
                                                 <div class="mb-3">
                                                     <label class="form-label" for="validationCustom01">Password </label>
-                                                    <input type="password" class="form-control" id="validationCustom01" placeholder="password" name="password"  required value={{ isset($model) ? $model->password : old('password') }}>
+                                                    <input type="password" class="form-control" id="validationCustom01" placeholder="password" name="password" autocomplete="new-password" @required(! isset($model))>
+                                                    @isset($model) <div class="form-text">{{ __('Leave blank to keep the current password.') }}</div> @endisset
                                                      @if($errors->any())
                                                          {{ $errors->first('password') }}
                                                       @endif
@@ -60,9 +61,9 @@
                                                 <div class="mb-3">
                                                     <label class="form-label" for="validationCustom01">Role</label>
                                                         <select class="form-select mb-3" name="role">
-                                                           <option value={{ isset($model) ? $model->mainRole()->name : old('role') }}>{{ isset($model) ? $model->mainRole()->name : old('role') }}</option>
+                                                            <option value="">{{ __('Select') }}</option>
                                                             @foreach($roles as $role)
-                                                                <option value={{ $role->name }}>{{ $role->name }}</option>
+                                                                <option value="{{ $role->name }}" @selected(old('role', isset($model) ? $model->mainRole()?->name : '') === $role->name)>{{ __($role->display_name ?: $role->name) }}</option>
                                                             @endforeach
                                                         </select>
                                                       @if($errors->any())
@@ -74,9 +75,9 @@
                                                 <div class="mb-3">
                                                     <label class="form-label" for="validationCustom01">Status</label>
                                                         <select class="form-select mb-3" name="status">
-                                                            <option value={{ isset($model) ? $model->status : old('status') }}>{{ isset($model) ? $model->status : old('status') }}</option>
-                                                            <option value="1">Active</option>
-                                                            <option value="0">In-Active</option>
+                                                            @foreach (\App\Enums\UserStatusEnum::cases() as $case)
+                                                                <option value="{{ $case->value }}" @selected(old('status', $model->status ?? 'active') === $case->value)>{{ __(ucfirst($case->value)) }}</option>
+                                                            @endforeach
                                                         </select>
                                                       @if($errors->any())
                                                          {{ $errors->first('status') }}

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Applicant;
 
 use App\Http\Controllers\Controller;
+use App\Enums\RoleEnum;
 use App\Models\District;
+use App\Models\ExamApplication;
 use App\Models\Municipality;
 use App\Models\Service;
 use App\Support\NepaliDate;
@@ -13,7 +15,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * Small endpoints used by the applicant form: dependent address selects, AD/BS conversion,
- * and viewing uploaded files (which are only served to their owner or an admin).
+ * and viewing uploaded files (which are only served to their owner or council staff).
  */
 class LookupController extends Controller
 {
@@ -60,8 +62,21 @@ class LookupController extends Controller
         // A service's payment QR is shown to applicants; everything else only to its owner or an admin
         $isPaymentQr = $media->model instanceof Service && $media->collection_name === Service::PAYMENT_QR;
 
-        abort_unless($isAdmin || $isPaymentQr || (int) $media->model?->user_id === $user->id, 403);
+        // The account section sees the files of applications that have reached it, and of their applicants
+        $isAccount = $user->mainRole()?->name === RoleEnum::ACCOUNT && $this->visibleToAccount($media);
+
+        abort_unless($isAdmin || $isAccount || $isPaymentQr || (int) $media->model?->user_id === $user->id, 403);
 
         return $media->toInlineResponse($request);
+    }
+
+    private function visibleToAccount(Media $media): bool
+    {
+        $model = $media->model;
+        if ($model instanceof ExamApplication) {
+            return $model->reachedAccount();
+        }
+
+        return $model?->user_id && ExamApplication::visibleToAccount()->where('user_id', $model->user_id)->exists();
     }
 }

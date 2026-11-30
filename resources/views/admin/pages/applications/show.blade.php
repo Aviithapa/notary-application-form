@@ -1,12 +1,14 @@
 @extends('admin.layout.app')
 
 {{-- Full view of one exam application: the application itself and the applicant's form
-     (personal details, qualifications, trainings). Shared by admins and the applicant. --}}
+     (personal details, qualifications, trainings). Shared by admins, the account section and the
+     applicant: pass $admin (bool) or $viewer ('admin', 'account' or 'applicant'). --}}
 @php
     use App\Models\ApplicantProfile;
     use App\Models\ExamApplication;
     use App\Support\NepaliDate;
 
+    $viewer ??= ($admin ?? false) ? 'admin' : 'applicant';
     $exam = $application->exam;
     $user = $application->user;
     $profile = $user->applicantProfile;
@@ -22,8 +24,8 @@
     <div class="d-flex justify-content-between gap-2 mb-3 no-print">
         <a href="{{ $backUrl }}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i> {{ __('Back') }}</a>
         <div class="d-flex gap-2">
-            @if ($application->hasAdmitCard())
-                <a href="{{ $admin ?? false ? route('exams.applications.admit-card', [$exam, $application]) : route('applicant.applications.admit-card', $application) }}"
+            @if ($application->hasAdmitCard() && $viewer !== 'account')
+                <a href="{{ $viewer === 'admin' ? route('exams.applications.admit-card', [$exam, $application]) : route('applicant.applications.admit-card', $application) }}"
                     class="btn btn-success" target="_blank"><i class="bi bi-person-badge me-1"></i> {{ __('Admit card') }}</a>
             @endif
             <button type="button" class="btn btn-outline-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i> {{ __('Print') }}</button>
@@ -64,7 +66,7 @@
         </div>
     </div>
 
-    @include('admin.pages.applications.partials.status-panel', ['admin' => $admin ?? false])
+    @include('admin.pages.applications.partials.status-panel', ['viewer' => $viewer])
 
     {{-- Voucher, signature, thumbprints --}}
     <div class="card">

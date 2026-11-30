@@ -1,15 +1,23 @@
 {{--
-    Where the application stands: workflow steps, the latest remarks, admin actions (when $admin)
-    and the status history. Needs $application (statusLogs loaded) and $admin.
+    Where the application stands: workflow steps, the latest remarks, the viewer's actions and
+    the status history. Needs $application (statusLogs loaded) and $viewer ('admin', 'account' or 'applicant').
 --}}
 @php
     use App\Models\ExamApplication;
 
+    $staff = $viewer !== 'applicant';
+    // Account may only decide applications waiting for it
+    $nextStatuses = match ($viewer) {
+        'admin' => $application->nextStatuses(),
+        'account' => $application->status === ExamApplication::APPROVED ? ExamApplication::ACCOUNT_DECISIONS : [],
+        default => [],
+    };
+
     // Main path shown as steps; rejected / failed are shown on the step where they happened
-    // (a service without an exam stops at approved)
+    // (a service without an exam stops at approved by account)
     $path = $application->exam->service->requires_exam
-        ? [ExamApplication::PENDING, ExamApplication::APPROVED, ExamApplication::READY_FOR_ADMIT_CARD, ExamApplication::ADMIT_CARD_GENERATED, ExamApplication::PASSED]
-        : [ExamApplication::PENDING, ExamApplication::APPROVED];
+        ? [ExamApplication::PENDING, ExamApplication::APPROVED, ExamApplication::ACCOUNT_APPROVED, ExamApplication::READY_FOR_ADMIT_CARD, ExamApplication::ADMIT_CARD_GENERATED, ExamApplication::PASSED]
+        : [ExamApplication::PENDING, ExamApplication::APPROVED, ExamApplication::ACCOUNT_APPROVED];
     $current = $application->status;
     $reached = match ($current) {
         ExamApplication::REJECTED => array_search($application->statusLogs->firstWhere('to_status', ExamApplication::REJECTED)?->from_status, $path, true),
@@ -21,6 +29,7 @@
     $buttonClass = [
         ExamApplication::PENDING => 'btn-outline-secondary',
         ExamApplication::APPROVED => 'btn-info',
+        ExamApplication::ACCOUNT_APPROVED => 'btn-success',
         ExamApplication::READY_FOR_ADMIT_CARD => 'btn-primary',
         ExamApplication::ADMIT_CARD_GENERATED => 'btn-dark',
         ExamApplication::PASSED => 'btn-success',
@@ -30,6 +39,7 @@
     $actionLabel = [
         ExamApplication::PENDING => __('Reopen'),
         ExamApplication::APPROVED => __('Approve'),
+        ExamApplication::ACCOUNT_APPROVED => $viewer === 'account' ? __('Approve') : __('Approve payment (account)'),
         ExamApplication::READY_FOR_ADMIT_CARD => __('Mark ready for admit card'),
         ExamApplication::ADMIT_CARD_GENERATED => __('Generate admit card'),
         ExamApplication::PASSED => __('Mark passed'),
@@ -78,7 +88,7 @@
         @endif
 
         {{-- Applicant: how to fix and resubmit a rejected application --}}
-        @if (! $admin && $current === ExamApplication::REJECTED)
+        @if (! $staff && $current === ExamApplication::REJECTED)
             <div class="border rounded p-3 bg-light no-print">
                 @if ($application->canResubmit())
                     <div class="fw-semibold mb-2">{{ __('How to resubmit') }}</div>
@@ -105,9 +115,9 @@
             </div>
         @endif
 
-        {{-- Admin actions: one button per allowed next status --}}
-        @if ($admin && $application->nextStatuses())
-            <form action="{{ route('exams.applications.status', [$application->exam, $application]) }}" method="POST" class="border rounded p-3 bg-light no-print">
+        {{-- Staff actions: one button per allowed next status --}}
+        @if ($nextStatuses)
+            <form action="{{ $viewer === 'account' ? route('account.applications.decide', $application) : route('exams.applications.status', [$application->exam, $application]) }}" method="POST" class="border rounded p-3 bg-light no-print">
                 @csrf
                 @method('PATCH')
                 <label class="form-label" for="status_remarks">{{ __('Remarks') }}
@@ -116,7 +126,7 @@
                 <textarea class="form-control mb-2 @error('remarks') is-invalid @enderror" id="status_remarks" name="remarks" rows="2" maxlength="1000">{{ old('remarks') }}</textarea>
                 @error('remarks') <div class="invalid-feedback d-block mb-2">{{ $message }}</div> @enderror
                 <div class="d-flex flex-wrap gap-2">
-                    @foreach ($application->nextStatuses() as $next)
+                    @foreach ($nextStatuses as $next)
                         <button type="submit" name="status" value="{{ $next }}" class="btn btn-sm {{ $buttonClass[$next] }}"
                             onclick="return confirm(@js(__('Change status to :status?', ['status' => __(ExamApplication::STATUSES[$next][0])])))">
                             {{ $actionLabel[$next] }}
@@ -136,7 +146,7 @@
                             <span class="badge {{ ExamApplication::STATUSES[$log->to_status][1] ?? 'bg-light text-dark' }}">{{ $log->toLabel() }}</span>
                             <span class="text-muted small">
                                 {{ $log->created_at->setTimezone($tz)->format('Y-m-d H:i') }}
-                                @if ($admin && $log->changedBy) · {{ $log->changedBy->email }} @endif
+                                @if ($staff && $log->changedBy) · {{ $log->changedBy->email }} @endif
                             </span>
                         </div>
                         @if ($log->remarks) <div class="small mt-1">{{ $log->remarks }}</div> @endif

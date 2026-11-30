@@ -10,9 +10,9 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  * An applicant's application to an exam (application call). Status workflow:
- * pending -> approved -> ready for admit card -> admit card generated -> passed / failed,
+ * pending -> approved -> approved by account (payment checked) -> ready for admit card -> admit card generated -> passed / failed,
  * with rejected possible before the admit card. For a service without an exam it stops at
- * approved (see NO_EXAM_STATUSES). Every change is logged in statusLogs.
+ * approved by account (see NO_EXAM_STATUSES). Every change is logged in statusLogs.
  */
 class ExamApplication extends Model implements HasMedia
 {
@@ -32,6 +32,7 @@ class ExamApplication extends Model implements HasMedia
 
     public const PENDING = 'pending';
     public const APPROVED = 'approved';
+    public const ACCOUNT_APPROVED = 'account_approved';
     public const READY_FOR_ADMIT_CARD = 'ready_for_admit_card';
     public const ADMIT_CARD_GENERATED = 'admit_card_generated';
     public const PASSED = 'passed';
@@ -42,6 +43,7 @@ class ExamApplication extends Model implements HasMedia
     public const STATUSES = [
         self::PENDING => ['Pending', 'bg-warning-subtle text-warning'],
         self::APPROVED => ['Approved', 'bg-info-subtle text-info'],
+        self::ACCOUNT_APPROVED => ['Approved by account', 'bg-success-subtle text-success'],
         self::READY_FOR_ADMIT_CARD => ['Ready for admit card', 'bg-primary-subtle text-primary'],
         self::ADMIT_CARD_GENERATED => ['Admit card generated', 'bg-dark-subtle text-dark'],
         self::PASSED => ['Passed', 'bg-success-subtle text-success'],
@@ -52,7 +54,8 @@ class ExamApplication extends Model implements HasMedia
     /** Status => statuses an admin can move it to. */
     public const TRANSITIONS = [
         self::PENDING => [self::APPROVED, self::REJECTED],
-        self::APPROVED => [self::READY_FOR_ADMIT_CARD, self::REJECTED],
+        self::APPROVED => [self::ACCOUNT_APPROVED, self::REJECTED],
+        self::ACCOUNT_APPROVED => [self::READY_FOR_ADMIT_CARD, self::REJECTED],
         self::READY_FOR_ADMIT_CARD => [self::ADMIT_CARD_GENERATED, self::REJECTED],
         self::ADMIT_CARD_GENERATED => [self::PASSED, self::FAILED],
         // Corrections after results are published, and reopening a rejected application
@@ -62,7 +65,13 @@ class ExamApplication extends Model implements HasMedia
     ];
 
     /** A service without an exam only needs a decision: no admit card, no result. */
-    public const NO_EXAM_STATUSES = [self::PENDING, self::APPROVED, self::REJECTED];
+    public const NO_EXAM_STATUSES = [self::PENDING, self::APPROVED, self::ACCOUNT_APPROVED, self::REJECTED];
+
+    /** What the account section can decide on an approved application. */
+    public const ACCOUNT_DECISIONS = [self::ACCOUNT_APPROVED, self::REJECTED];
+
+    /** Lists of the account section (see scopeAccountTab). */
+    public const ACCOUNT_TABS = ['review', 'approved', 'rejected'];
 
     /** While every application is in one of these, the applicant may still edit their form. */
     public const PROFILE_EDITABLE_STATUSES = [self::PENDING, self::REJECTED];
@@ -224,6 +233,39 @@ class ExamApplication extends Model implements HasMedia
     public function statusLogs()
     {
         return $this->hasMany(ExamApplicationStatusLog::class)->latest('id');
+    }
+
+    /** The latest account-stage decision: approved -> approved by account / rejected. */
+    public function latestAccountDecision()
+    {
+        return $this->hasOne(ExamApplicationStatusLog::class)->ofMany(['id' => 'max'], fn ($query) => $query
+            ->where('from_status', self::APPROVED)
+            ->whereIn('to_status', self::ACCOUNT_DECISIONS));
+    }
+
+    /**
+     * The account section's lists: 'review' is waiting for a decision; 'approved' / 'rejected' were
+     * decided at this stage, whatever happened to them afterwards.
+     */
+    public function scopeAccountTab($query, string $tab)
+    {
+        if ($tab === 'review') {
+            return $query->where('status', self::APPROVED);
+        }
+
+        return $query->where('status', '!=', self::APPROVED)->whereHas('latestAccountDecision', fn ($log) => $log
+            ->where('to_status', $tab === 'approved' ? self::ACCOUNT_APPROVED : self::REJECTED));
+    }
+
+    /** Waiting for, or already decided by, the account section: only these are visible to it. */
+    public function scopeVisibleToAccount($query)
+    {
+        return $query->where(fn ($q) => $q->where('status', self::APPROVED)->orWhereHas('latestAccountDecision'));
+    }
+
+    public function reachedAccount(): bool
+    {
+        return static::whereKey($this->id)->visibleToAccount()->exists();
     }
 
     public function exam()

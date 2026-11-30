@@ -90,7 +90,7 @@ class ProfileLockTest extends TestCase
 
     public function test_lock_stays_after_results(): void
     {
-        foreach ([ExamApplication::APPROVED, ExamApplication::READY_FOR_ADMIT_CARD, ExamApplication::ADMIT_CARD_GENERATED, ExamApplication::PASSED] as $status) {
+        foreach ([ExamApplication::APPROVED, ExamApplication::ACCOUNT_APPROVED, ExamApplication::READY_FOR_ADMIT_CARD, ExamApplication::ADMIT_CARD_GENERATED, ExamApplication::PASSED] as $status) {
             $this->application->changeStatus($status, null, $this->admin);
         }
 

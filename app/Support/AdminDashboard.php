@@ -77,7 +77,7 @@ class AdminDashboard
             ->with('service')
             ->withCount([
                 'applications as admit_cards_count' => fn ($query) => $query->whereIn('status', ExamApplication::ADMIT_CARD_STATUSES),
-                'applications as approved_count' => fn ($query) => $query->whereIn('status', [ExamApplication::APPROVED, ExamApplication::READY_FOR_ADMIT_CARD]),
+                'applications as approved_count' => fn ($query) => $query->whereIn('status', [ExamApplication::APPROVED, ExamApplication::ACCOUNT_APPROVED, ExamApplication::READY_FOR_ADMIT_CARD]),
             ])
             ->orderBy('exam_date_ad')
             ->limit($limit)

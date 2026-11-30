@@ -120,8 +120,10 @@ class UserController extends Controller
     public function update(UserUpdateRequest $userUpdateRequest, $id)
     {
         $data = $userUpdateRequest->all();
-        if (isset($data['password'])) {
+        if (filled($data['password'] ?? null)) {
             $data['password'] = bcrypt($data['password']);
+        } else {
+            unset($data['password']);
         }
         // dd($data);
 

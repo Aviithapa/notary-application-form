@@ -67,7 +67,7 @@ class ApplicationStatusTest extends TestCase
         $this->assertSame(ExamApplication::PENDING, $first->fresh()->status);
 
         foreach ([$first, $second] as $application) {
-            foreach ([ExamApplication::APPROVED, ExamApplication::READY_FOR_ADMIT_CARD, ExamApplication::ADMIT_CARD_GENERATED] as $status) {
+            foreach ([ExamApplication::APPROVED, ExamApplication::ACCOUNT_APPROVED, ExamApplication::READY_FOR_ADMIT_CARD, ExamApplication::ADMIT_CARD_GENERATED] as $status) {
                 $this->move($application, $status)->assertSessionHas('success');
             }
         }
@@ -83,8 +83,8 @@ class ApplicationStatusTest extends TestCase
         $this->move($second, ExamApplication::PASSED)->assertSessionHas('success');
         $this->assertSame(ExamApplication::PASSED, $second->fresh()->status);
 
-        // submitted + approved + ready + generated + passed
-        $this->assertSame(5, $first->statusLogs()->count());
+        // submitted + approved + account + ready + generated + passed
+        $this->assertSame(6, $first->statusLogs()->count());
         $submitted = $first->statusLogs()->reorder('id')->first();
         $this->assertSame([null, 'pending'], [$submitted->from_status, $submitted->to_status]);
 
@@ -151,7 +151,7 @@ class ApplicationStatusTest extends TestCase
         $this->actingAs($owner)->get(route('applicant.applications.admit-card', $application))->assertNotFound();
         $this->actingAs($this->admin)->get(route('exams.applications.admit-card', [$this->exam, $application]))->assertNotFound();
 
-        foreach ([ExamApplication::APPROVED, ExamApplication::READY_FOR_ADMIT_CARD, ExamApplication::ADMIT_CARD_GENERATED] as $status) {
+        foreach ([ExamApplication::APPROVED, ExamApplication::ACCOUNT_APPROVED, ExamApplication::READY_FOR_ADMIT_CARD, ExamApplication::ADMIT_CARD_GENERATED] as $status) {
             $application->changeStatus($status, null, $this->admin);
         }
 
@@ -206,7 +206,7 @@ class ApplicationStatusTest extends TestCase
         $this->assertMatchesRegularExpression('#' . preg_quote(e($licenceUrl), '#') . '"[^>]*>.*?rounded-pill[^>]*>1<#s', $this->get(route('change.password'))->getContent());
     }
 
-    public function test_service_without_exam_only_uses_pending_approved_rejected(): void
+    public function test_service_without_exam_has_no_admit_card_or_result_statuses(): void
     {
         $service = Service::create([
             'name' => 'Licence renewal', 'name_np' => 'नवीकरण', 'purpose' => 'renewal', 'icon' => 'bi-arrow-repeat',
@@ -225,8 +225,9 @@ class ApplicationStatusTest extends TestCase
                 ->assertDontSee('>' . __('Passed'), false)->assertDontSee('>' . __('Failed'), false);
         }
 
-        // Approved is the end of the workflow (it can only still be rejected): no admit card, no result
+        // Account approval is the end of the workflow (it can only still be rejected): no admit card, no result
         $this->patch(route('exams.applications.status', [$call, $application]), ['status' => ExamApplication::APPROVED])->assertSessionHas('success');
+        $this->patch(route('exams.applications.status', [$call, $application]), ['status' => ExamApplication::ACCOUNT_APPROVED])->assertSessionHas('success');
         $this->assertSame([ExamApplication::REJECTED], $application->fresh()->nextStatuses());
         $this->get(route('exams.applications.show', [$call, $application]))->assertOk()
             ->assertDontSee(__('Mark ready for admit card'))->assertDontSee(__('Ready for admit card'));

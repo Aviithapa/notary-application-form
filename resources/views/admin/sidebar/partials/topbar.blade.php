@@ -53,7 +53,7 @@
                         <small class="text-muted text-overflow d-block">{{ Auth::user()->email }}</small>
                     </div>
 
-                    @if (in_array(Auth::user()->mainRole()?->name, [\App\Enums\RoleEnum::ADMIN, \App\Enums\RoleEnum::SUPER_ADMIN], true))
+                    @if (in_array(Auth::user()->mainRole()?->name, [\App\Enums\RoleEnum::ADMIN, \App\Enums\RoleEnum::SUPER_ADMIN, \App\Enums\RoleEnum::ACCOUNT], true))
                         <a href="{{ route('change.password') }}" class="dropdown-item">
                             <i class="bi bi-key fs-18 align-middle me-1"></i>
                             <span>{{ __('Change password') }}</span>

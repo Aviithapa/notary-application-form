@@ -24,6 +24,7 @@
     $statusColor = [
         ExamApplication::PENDING => '#f5a623',
         ExamApplication::APPROVED => '#39afd1',
+        ExamApplication::ACCOUNT_APPROVED => '#1a9c8f',
         ExamApplication::READY_FOR_ADMIT_CARD => '#3e60d5',
         ExamApplication::ADMIT_CARD_GENERATED => '#313a46',
         ExamApplication::PASSED => '#47ad77',

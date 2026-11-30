@@ -7,4 +7,6 @@ class RoleEnum
     const ADMIN = 'admin';
     const SUPER_ADMIN = 'super_admin';
     const APPLICANT = 'applicant';
+    /** Checks the payment of approved applications. */
+    const ACCOUNT = 'account';
 }
