@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Applicant;
 
 use App\Http\Controllers\Controller;
-use App\Enums\RoleEnum;
+use App\Enums\ReviewStage;
 use App\Models\District;
 use App\Models\ExamApplication;
 use App\Models\Municipality;
@@ -62,21 +62,22 @@ class LookupController extends Controller
         // A service's payment QR is shown to applicants; everything else only to its owner or an admin
         $isPaymentQr = $media->model instanceof Service && $media->collection_name === Service::PAYMENT_QR;
 
-        // The account section sees the files of applications that have reached it, and of their applicants
-        $isAccount = $user->mainRole()?->name === RoleEnum::ACCOUNT && $this->visibleToAccount($media);
+        // Account / sachiv see the files of applications that have reached their stage, and of those applicants
+        $stage = ReviewStage::forUser($user);
+        $isReviewer = $stage && $this->visibleAt($stage, $media);
 
-        abort_unless($isAdmin || $isAccount || $isPaymentQr || (int) $media->model?->user_id === $user->id, 403);
+        abort_unless($isAdmin || $isReviewer || $isPaymentQr || (int) $media->model?->user_id === $user->id, 403);
 
         return $media->toInlineResponse($request);
     }
 
-    private function visibleToAccount(Media $media): bool
+    private function visibleAt(ReviewStage $stage, Media $media): bool
     {
         $model = $media->model;
         if ($model instanceof ExamApplication) {
-            return $model->reachedAccount();
+            return $model->isVisibleAt($stage);
         }
 
-        return $model?->user_id && ExamApplication::visibleToAccount()->where('user_id', $model->user_id)->exists();
+        return $model?->user_id && ExamApplication::visibleAt($stage)->where('user_id', $model->user_id)->exists();
     }
 }

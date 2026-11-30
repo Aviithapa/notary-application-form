@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ReviewStage;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +11,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  * An applicant's application to an exam (application call). Status workflow:
- * pending -> approved -> approved by account (payment checked) -> ready for admit card -> admit card generated -> passed / failed,
+ * pending -> approved -> approved by account (payment checked) -> ready for admit card (sachiv) -> admit card generated -> passed / failed,
  * with rejected possible before the admit card. For a service without an exam it stops at
  * approved by account (see NO_EXAM_STATUSES). Every change is logged in statusLogs.
  */
@@ -66,12 +67,6 @@ class ExamApplication extends Model implements HasMedia
 
     /** A service without an exam only needs a decision: no admit card, no result. */
     public const NO_EXAM_STATUSES = [self::PENDING, self::APPROVED, self::ACCOUNT_APPROVED, self::REJECTED];
-
-    /** What the account section can decide on an approved application. */
-    public const ACCOUNT_DECISIONS = [self::ACCOUNT_APPROVED, self::REJECTED];
-
-    /** Lists of the account section (see scopeAccountTab). */
-    public const ACCOUNT_TABS = ['review', 'approved', 'rejected'];
 
     /** While every application is in one of these, the applicant may still edit their form. */
     public const PROFILE_EDITABLE_STATUSES = [self::PENDING, self::REJECTED];
@@ -235,37 +230,51 @@ class ExamApplication extends Model implements HasMedia
         return $this->hasMany(ExamApplicationStatusLog::class)->latest('id');
     }
 
-    /** The latest account-stage decision: approved -> approved by account / rejected. */
     public function latestAccountDecision()
     {
+        return $this->latestDecisionOf(ReviewStage::ACCOUNT);
+    }
+
+    public function latestSachivDecision()
+    {
+        return $this->latestDecisionOf(ReviewStage::SACHIV);
+    }
+
+    /** The latest status change that decided this application at the given stage. */
+    private function latestDecisionOf(ReviewStage $stage)
+    {
         return $this->hasOne(ExamApplicationStatusLog::class)->ofMany(['id' => 'max'], fn ($query) => $query
-            ->where('from_status', self::APPROVED)
-            ->whereIn('to_status', self::ACCOUNT_DECISIONS));
+            ->where('from_status', $stage->waitingStatus())
+            ->whereIn('to_status', $stage->decisions()));
     }
 
     /**
-     * The account section's lists: 'review' is waiting for a decision; 'approved' / 'rejected' were
-     * decided at this stage, whatever happened to them afterwards.
+     * A review stage's lists: 'review' is waiting for a decision; 'approved' / 'rejected' were
+     * decided at that stage, whatever happened to them afterwards.
      */
-    public function scopeAccountTab($query, string $tab)
+    public function scopeReviewTab($query, ReviewStage $stage, string $tab)
     {
+        $query->visibleAt($stage);
+
         if ($tab === 'review') {
-            return $query->where('status', self::APPROVED);
+            return $query->where('status', $stage->waitingStatus());
         }
 
-        return $query->where('status', '!=', self::APPROVED)->whereHas('latestAccountDecision', fn ($log) => $log
-            ->where('to_status', $tab === 'approved' ? self::ACCOUNT_APPROVED : self::REJECTED));
+        return $query->where('status', '!=', $stage->waitingStatus())->whereHas($stage->decisionRelation(), fn ($log) => $log
+            ->where('to_status', $tab === 'approved' ? $stage->approvesTo() : self::REJECTED));
     }
 
-    /** Waiting for, or already decided by, the account section: only these are visible to it. */
-    public function scopeVisibleToAccount($query)
+    /** Waiting for, or already decided at, the stage: only these are visible to its staff. */
+    public function scopeVisibleAt($query, ReviewStage $stage)
     {
-        return $query->where(fn ($q) => $q->where('status', self::APPROVED)->orWhereHas('latestAccountDecision'));
+        return $query
+            ->when($stage->examServicesOnly(), fn ($q) => $q->whereHas('exam.service', fn ($service) => $service->where('requires_exam', true)))
+            ->where(fn ($q) => $q->where('status', $stage->waitingStatus())->orWhereHas($stage->decisionRelation()));
     }
 
-    public function reachedAccount(): bool
+    public function isVisibleAt(ReviewStage $stage): bool
     {
-        return static::whereKey($this->id)->visibleToAccount()->exists();
+        return static::whereKey($this->id)->visibleAt($stage)->exists();
     }
 
     public function exam()

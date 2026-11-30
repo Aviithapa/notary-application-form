@@ -55,20 +55,20 @@
                 </li>
             @endif
 
-            @if (Auth::user()->mainRole()?->name === \App\Enums\RoleEnum::ACCOUNT)
+            @if ($reviewStage = \App\Enums\ReviewStage::forUser(Auth::user()))
                 @php
-                    $accountTab = request()->routeIs('account.applications.index') ? request('tab', 'review') : null;
-                    $accountWaiting = \App\Models\ExamApplication::accountTab('review')->count();
+                    $reviewTab = request()->routeIs($reviewStage->value . '.applications.index') ? request('tab', 'review') : null;
+                    $reviewWaiting = \App\Models\ExamApplication::reviewTab($reviewStage, 'review')->count();
                 @endphp
                 <li class="side-nav-title">{{ __('Applications') }}</li>
 
-                @foreach (['review' => ['To review', 'bi-hourglass-split'], 'approved' => ['Approved', 'bi-check2-circle'], 'rejected' => ['Rejected', 'bi-x-circle']] as $tabKey => [$tabLabel, $tabIcon])
-                    <li class="side-nav-item {{ $accountTab === $tabKey ? 'menuitem-active' : '' }}">
-                        <a href="{{ route('account.applications.index', ['tab' => $tabKey]) }}" class="side-nav-link {{ $accountTab === $tabKey ? 'active' : '' }}">
+                @foreach (['review' => 'bi-hourglass-split', 'approved' => 'bi-check2-circle', 'rejected' => 'bi-x-circle'] as $tabKey => $tabIcon)
+                    <li class="side-nav-item {{ $reviewTab === $tabKey ? 'menuitem-active' : '' }}">
+                        <a href="{{ $reviewStage->route('index', ['tab' => $tabKey]) }}" class="side-nav-link {{ $reviewTab === $tabKey ? 'active' : '' }}">
                             <i class="bi {{ $tabIcon }}"></i>
-                            <span> {{ __($tabLabel) }} </span>
-                            @if ($tabKey === 'review' && $accountWaiting)
-                                <span class="badge bg-warning text-dark rounded-pill">{{ $accountWaiting }}</span>
+                            <span> {{ $reviewStage->tabLabel($tabKey) }} </span>
+                            @if ($tabKey === 'review' && $reviewWaiting)
+                                <span class="badge bg-warning text-dark rounded-pill">{{ $reviewWaiting }}</span>
                             @endif
                         </a>
                     </li>

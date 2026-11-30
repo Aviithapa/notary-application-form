@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers\Account;
+namespace App\Http\Controllers\Admin;
 
+use App\Enums\ReviewStage;
 use App\Http\Controllers\Controller;
 use App\Models\ExamApplication;
 use App\Models\Service;
@@ -11,14 +12,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * The account role's work: check the payment of approved applications, then approve or reject
- * them. Account users only see applications that have reached this stage.
+ * The account and sachiv roles' work: approve or reject the applications waiting at their stage.
+ * Staff only see applications that have reached their stage (see ReviewStage).
  */
-class ApplicationController extends Controller
+class ReviewController extends Controller
 {
     public function index(Request $request)
     {
-        $tab = in_array($request->query('tab'), ExamApplication::ACCOUNT_TABS, true) ? $request->query('tab') : 'review';
+        $stage = $this->stage($request);
+        $tab = in_array($request->query('tab'), ReviewStage::TABS, true) ? $request->query('tab') : 'review';
         $serviceId = $request->integer('service') ?: null;
         $search = trim((string) $request->query('search'));
 
@@ -31,46 +33,50 @@ class ApplicationController extends Controller
                         ->orWhereHas('applicantProfile', fn ($profile) => $profile->where('name', 'like', $like)->orWhere('name_np', 'like', $like))));
             });
 
-        return view('admin.pages.account.index', [
+        return view('admin.pages.review.index', [
+            'stage' => $stage,
             'tab' => $tab,
             'serviceId' => $serviceId,
             'search' => $search,
-            'services' => Service::whereHas('exams')->ordered()->get(),
-            'counts' => collect(ExamApplication::ACCOUNT_TABS)->mapWithKeys(fn ($name) => [$name => $filtered()->accountTab($name)->count()]),
-            'applications' => $filtered()->accountTab($tab)
-                ->with(['user.applicantProfile', 'media', 'exam.service', 'latestAccountDecision.changedBy'])
+            'services' => Service::whereHas('exams')
+                ->when($stage->examServicesOnly(), fn ($query) => $query->where('requires_exam', true))->ordered()->get(),
+            'counts' => collect(ReviewStage::TABS)->mapWithKeys(fn ($name) => [$name => $filtered()->reviewTab($stage, $name)->count()]),
+            'applications' => $filtered()->reviewTab($stage, $tab)
+                ->with(['user.applicantProfile', 'media', 'exam.service', $stage->decisionRelation() . '.changedBy'])
                 // Waiting longest first; decided lists show the newest first
                 ->when($tab === 'review', fn ($query) => $query->orderBy('id'), fn ($query) => $query->latest('updated_at')->latest('id'))
                 ->paginate(25)->withQueryString(),
         ]);
     }
 
-    public function show(ExamApplication $application)
+    public function show(Request $request, ExamApplication $application)
     {
-        abort_unless($application->reachedAccount(), 404);
+        $stage = $this->stage($request);
+        abort_unless($application->isVisibleAt($stage), 404);
 
         return view('admin.pages.applications.show', [
             'application' => $application->loadFullDetails()->load('statusLogs.changedBy'),
-            'backUrl' => route('account.applications.index'),
-            'viewer' => 'account',
+            'backUrl' => $stage->route('index'),
+            'viewer' => $stage->value,
         ]);
     }
 
     public function decide(Request $request, ExamApplication $application)
     {
-        abort_unless($application->reachedAccount(), 404);
+        $stage = $this->stage($request);
+        abort_unless($application->isVisibleAt($stage), 404);
 
         $data = $request->validate([
-            'status' => ['required', Rule::in(ExamApplication::ACCOUNT_DECISIONS)],
+            'status' => ['required', Rule::in($stage->decisions())],
             'remarks' => ['nullable', 'string', 'max:1000', 'required_if:status,' . ExamApplication::REJECTED],
         ], ['remarks.required_if' => __('Give a reason for rejecting the application.')]);
 
         try {
-            DB::transaction(function () use ($application, $data, $request) {
+            DB::transaction(function () use ($application, $data, $request, $stage) {
                 // Locked so two people deciding at once cannot both succeed
                 $fresh = ExamApplication::whereKey($application->id)->lockForUpdate()->firstOrFail();
-                if ($fresh->status !== ExamApplication::APPROVED) {
-                    throw new DomainException(__('This application is no longer waiting for the account section.'));
+                if ($fresh->status !== $stage->waitingStatus()) {
+                    throw new DomainException(__('This application is no longer waiting for your review.'));
                 }
                 $fresh->changeStatus($data['status'], $data['remarks'] ?? null, $request->user());
             });
@@ -78,8 +84,16 @@ class ApplicationController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('account.applications.index')->with('success', $data['status'] === ExamApplication::REJECTED
+        return redirect($stage->route('index'))->with('success', $data['status'] === ExamApplication::REJECTED
             ? __('Application :number rejected.', ['number' => $application->application_number])
-            : __('Application :number approved by account.', ['number' => $application->application_number]));
+            : __('Application :number: :status.', [
+                'number' => $application->application_number,
+                'status' => __(ExamApplication::STATUSES[$data['status']][0]),
+            ]));
+    }
+
+    private function stage(Request $request): ReviewStage
+    {
+        return ReviewStage::forUser($request->user()) ?? abort(403);
     }
 }

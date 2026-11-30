@@ -2,12 +2,13 @@
 
 //Route Dashboard
 
+use App\Enums\ReviewStage;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Account\ApplicationController as AccountApplicationController;
 use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\ApplicationStatusController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExamController;
+use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -15,17 +16,19 @@ use App\Http\Controllers\Auth\PasswordResetController;
 Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['auth'])->name('dashboard');
 
 // Staff change their own password
-Route::middleware(['auth', 'role:admin,super_admin,account'])->group(function () {
+Route::middleware(['auth', 'role:admin,super_admin,account,sachiv'])->group(function () {
     Route::get('change-password', [PasswordResetController::class, 'showChangePassword'])->name('change.password');
     Route::post('change-password', [PasswordResetController::class, 'updatePassword'])->name('password.update');
 });
 
-// Account section: payment check of approved applications
-Route::middleware(['auth', 'role:account'])->prefix('dashboard/account/applications')->name('account.applications.')->group(function () {
-    Route::get('/', [AccountApplicationController::class, 'index'])->name('index');
-    Route::get('{application}', [AccountApplicationController::class, 'show'])->name('show');
-    Route::patch('{application}', [AccountApplicationController::class, 'decide'])->name('decide');
-});
+// Review stages after the admin's approval: account.applications.* and sachiv.applications.*
+foreach (ReviewStage::cases() as $stage) {
+    Route::middleware(['auth', "role:{$stage->value}"])->prefix("dashboard/{$stage->value}/applications")->name("{$stage->value}.applications.")->group(function () {
+        Route::get('/', [ReviewController::class, 'index'])->name('index');
+        Route::get('{application}', [ReviewController::class, 'show'])->name('show');
+        Route::patch('{application}', [ReviewController::class, 'decide'])->name('decide');
+    });
+}
 
 // CMS 
 Route::middleware(['auth', 'admin:admin,super_admin'])->group(function () {

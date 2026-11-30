@@ -718,8 +718,10 @@
     "Decision": "निर्णय",
     "Review": "जाँच गर्नुहोस्",
     "Application no., name or email": "आवेदन नं., नाम वा इमेल",
-    "This application is no longer waiting for the account section.": "यो आवेदन अब लेखा शाखाको जाँचमा छैन।",
     "Application :number rejected.": "आवेदन :number अस्वीकृत गरियो।",
-    "Application :number approved by account.": "आवेदन :number लेखाबाट स्वीकृत गरियो।",
-    "Leave blank to keep the current password.": "हालको पासवर्ड राख्न खाली छोड्नुहोस्।"
+    "Leave blank to keep the current password.": "हालको पासवर्ड राख्न खाली छोड्नुहोस्।",
+    "Sachiv": "सचिव",
+    "Waiting for your review": "तपाईंको जाँच गर्न बाँकी",
+    "This application is no longer waiting for your review.": "यो आवेदन अब तपाईंको जाँचमा छैन।",
+    "Application :number: :status.": "आवेदन :number: :status।"
 }

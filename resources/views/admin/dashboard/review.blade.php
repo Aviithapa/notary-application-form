@@ -1,12 +1,13 @@
 @extends('admin.layout.app')
 
-{{-- Account dashboard: what is waiting for a payment check, totals and recent decisions. --}}
+{{-- Dashboard of a review stage (account, sachiv): what is waiting, totals and recent decisions. --}}
 @php
+    $stage = $dashboard->stage;
     $counts = $dashboard->counts();
     $waiting = $dashboard->waiting();
     $recent = $dashboard->recentDecisions();
     $tz = config('app.business_timezone');
-    $list = fn (string $tab) => route('account.applications.index', ['tab' => $tab]);
+    $list = fn (string $tab) => $stage->route('index', ['tab' => $tab]);
 @endphp
 
 @section('content')
@@ -15,13 +16,13 @@
     </div>
 
     <div class="row g-3 mb-3">
-        @foreach ([
-            ['label' => __('To review'), 'value' => $counts['review'], 'icon' => 'bi-hourglass-split', 'tone' => 'warning', 'url' => $list('review')],
-            ['label' => __('Approved'), 'value' => $counts['approved'], 'icon' => 'bi-check2-circle', 'tone' => 'success', 'url' => $list('approved')],
-            ['label' => __('Rejected'), 'value' => $counts['rejected'], 'icon' => 'bi-x-circle', 'tone' => 'danger', 'url' => $list('rejected')],
-            ['label' => __('Verified amount'), 'value' => __('Rs.') . ' ' . number_format($dashboard->verifiedAmount(), 0), 'icon' => 'bi-cash-coin', 'tone' => 'primary'],
-        ] as $tile)
-            <div class="col-6 col-xl-3">
+        @foreach (array_filter([
+            ['label' => $stage->tabLabel('review'), 'value' => $counts['review'], 'icon' => 'bi-hourglass-split', 'tone' => 'warning', 'url' => $list('review')],
+            ['label' => $stage->tabLabel('approved'), 'value' => $counts['approved'], 'icon' => 'bi-check2-circle', 'tone' => 'success', 'url' => $list('approved')],
+            ['label' => $stage->tabLabel('rejected'), 'value' => $counts['rejected'], 'icon' => 'bi-x-circle', 'tone' => 'danger', 'url' => $list('rejected')],
+            $stage !== \App\Enums\ReviewStage::ACCOUNT ? null : ['label' => __('Verified amount'), 'value' => __('Rs.') . ' ' . number_format($dashboard->verifiedAmount(), 0), 'icon' => 'bi-cash-coin', 'tone' => 'primary'],
+        ]) as $tile)
+            <div class="col-6 col-xl">
                 <a @isset($tile['url']) href="{{ $tile['url'] }}" @endisset class="card h-100 mb-0 text-reset text-decoration-none">
                     <div class="card-body">
                         <div class="d-flex align-items-center justify-content-between mb-2">
@@ -40,7 +41,7 @@
             <div class="card">
                 <div class="card-body">
                     <div class="d-flex align-items-center justify-content-between mb-3">
-                        <h5 class="card-title m-0">{{ __('Waiting for payment check') }}</h5>
+                        <h5 class="card-title m-0">{{ $stage->waitingLabel() }}</h5>
                         <a href="{{ $list('review') }}" class="small">{{ __('View all') }} →</a>
                     </div>
                     @forelse ($waiting as $application)
@@ -51,7 +52,7 @@
                             </div>
                             <div class="d-flex align-items-center gap-3 text-nowrap">
                                 <span>{{ $application->fee_amount === null ? __('Free') : __('Rs.') . ' ' . number_format((float) $application->paid_amount, 0) }}</span>
-                                <a href="{{ route('account.applications.show', $application) }}" class="btn btn-sm btn-primary">{{ __('Review') }}</a>
+                                <a href="{{ $stage->route('show', $application) }}" class="btn btn-sm btn-primary">{{ __('Review') }}</a>
                             </div>
                         </div>
                     @empty
@@ -65,8 +66,8 @@
                 <div class="card-body">
                     <h5 class="card-title mb-3">{{ __('Recent decisions') }}</h5>
                     @forelse ($recent as $application)
-                        @php $decision = $application->latestAccountDecision; @endphp
-                        <a href="{{ route('account.applications.show', $application) }}" class="d-flex align-items-center justify-content-between gap-2 py-2 border-top text-reset text-decoration-none">
+                        @php $decision = $application->{$stage->decisionRelation()}; @endphp
+                        <a href="{{ $stage->route('show', $application) }}" class="d-flex align-items-center justify-content-between gap-2 py-2 border-top text-reset text-decoration-none">
                             <div style="min-width: 0;">
                                 <div class="fw-semibold">{{ $application->application_number }}</div>
                                 <div class="text-muted small">{{ $decision->created_at->setTimezone($tz)->format('Y-m-d H:i') }} · {{ $decision->changedBy?->username ?: $decision->changedBy?->email }}</div>

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ReviewStage;
 use App\Enums\RoleEnum;
 use App\Models\ExamApplication;
 use App\Models\Role;
@@ -57,7 +58,7 @@ class AccountRoleTest extends TestCase
 
     private function listed(string $tab, ExamApplication $application): bool
     {
-        return ExamApplication::accountTab($tab)->whereKey($application->id)->exists();
+        return ExamApplication::reviewTab(ReviewStage::ACCOUNT, $tab)->whereKey($application->id)->exists();
     }
 
     public function test_account_user_logs_in_and_only_has_dashboard_and_applications(): void
@@ -140,7 +141,7 @@ class AccountRoleTest extends TestCase
             $this->patch(route('account.applications.decide', $hidden), ['status' => ExamApplication::ACCOUNT_APPROVED])->assertNotFound();
             $this->get(route('lookup.media', $hidden->getFirstMedia(ExamApplication::VOUCHER)))->assertForbidden();
             $this->get(route('lookup.media', $hidden->user->applicantProfile->getFirstMedia('photo')))->assertForbidden();
-            foreach (ExamApplication::ACCOUNT_TABS as $tab) {
+            foreach (ReviewStage::TABS as $tab) {
                 $this->assertFalse($this->listed($tab, $hidden));
             }
         }

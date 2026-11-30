@@ -1,15 +1,16 @@
 {{--
     Where the application stands: workflow steps, the latest remarks, the viewer's actions and
-    the status history. Needs $application (statusLogs loaded) and $viewer ('admin', 'account' or 'applicant').
+    the status history. Needs $application (statusLogs loaded) and $viewer ('admin', 'applicant' or a ReviewStage value).
 --}}
 @php
     use App\Models\ExamApplication;
 
     $staff = $viewer !== 'applicant';
-    // Account may only decide applications waiting for it
-    $nextStatuses = match ($viewer) {
-        'admin' => $application->nextStatuses(),
-        'account' => $application->status === ExamApplication::APPROVED ? ExamApplication::ACCOUNT_DECISIONS : [],
+    $stage = \App\Enums\ReviewStage::tryFrom($viewer);
+    // Review staff may only decide applications waiting at their stage
+    $nextStatuses = match (true) {
+        $viewer === 'admin' => $application->nextStatuses(),
+        $stage && $application->status === $stage->waitingStatus() => $stage->decisions(),
         default => [],
     };
 
@@ -39,7 +40,7 @@
     $actionLabel = [
         ExamApplication::PENDING => __('Reopen'),
         ExamApplication::APPROVED => __('Approve'),
-        ExamApplication::ACCOUNT_APPROVED => $viewer === 'account' ? __('Approve') : __('Approve payment (account)'),
+        ExamApplication::ACCOUNT_APPROVED => $stage ? $stage->approveLabel() : __('Approve payment (account)'),
         ExamApplication::READY_FOR_ADMIT_CARD => __('Mark ready for admit card'),
         ExamApplication::ADMIT_CARD_GENERATED => __('Generate admit card'),
         ExamApplication::PASSED => __('Mark passed'),
@@ -117,7 +118,7 @@
 
         {{-- Staff actions: one button per allowed next status --}}
         @if ($nextStatuses)
-            <form action="{{ $viewer === 'account' ? route('account.applications.decide', $application) : route('exams.applications.status', [$application->exam, $application]) }}" method="POST" class="border rounded p-3 bg-light no-print">
+            <form action="{{ $stage ? $stage->route('decide', $application) : route('exams.applications.status', [$application->exam, $application]) }}" method="POST" class="border rounded p-3 bg-light no-print">
                 @csrf
                 @method('PATCH')
                 <label class="form-label" for="status_remarks">{{ __('Remarks') }}

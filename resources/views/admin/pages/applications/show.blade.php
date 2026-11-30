@@ -1,8 +1,8 @@
 @extends('admin.layout.app')
 
 {{-- Full view of one exam application: the application itself and the applicant's form
-     (personal details, qualifications, trainings). Shared by admins, the account section and the
-     applicant: pass $admin (bool) or $viewer ('admin', 'account' or 'applicant'). --}}
+     (personal details, qualifications, trainings). Shared by admins, review staff and the
+     applicant: pass $admin (bool) or $viewer ('admin', 'applicant' or a ReviewStage value). --}}
 @php
     use App\Models\ApplicantProfile;
     use App\Models\ExamApplication;
@@ -24,7 +24,7 @@
     <div class="d-flex justify-content-between gap-2 mb-3 no-print">
         <a href="{{ $backUrl }}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i> {{ __('Back') }}</a>
         <div class="d-flex gap-2">
-            @if ($application->hasAdmitCard() && $viewer !== 'account')
+            @if ($application->hasAdmitCard() && in_array($viewer, ['admin', 'applicant'], true))
                 <a href="{{ $viewer === 'admin' ? route('exams.applications.admit-card', [$exam, $application]) : route('applicant.applications.admit-card', $application) }}"
                     class="btn btn-success" target="_blank"><i class="bi bi-person-badge me-1"></i> {{ __('Admit card') }}</a>
             @endif

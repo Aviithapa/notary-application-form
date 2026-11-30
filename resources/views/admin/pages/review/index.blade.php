@@ -1,10 +1,9 @@
 @extends('admin.layout.app')
 
-{{-- Account section: approved applications waiting for a payment check, and those it approved / rejected. --}}
+{{-- A review stage's applications (account, sachiv): waiting, approved and rejected. Needs $stage. --}}
 @php
     use App\Models\ExamApplication;
 
-    $tabs = ['review' => __('To review'), 'approved' => __('Approved'), 'rejected' => __('Rejected')];
     $filters = array_filter(['service' => $serviceId, 'search' => $search]);
     $tz = config('app.business_timezone');
 @endphp
@@ -13,17 +12,17 @@
     @include('admin.component.breadcrumb', ['title' => __('Applications')])
 
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <ul class="nav nav-pills gap-1 account-tabs">
-            @foreach ($tabs as $key => $label)
+        <ul class="nav nav-pills gap-1 review-tabs">
+            @foreach (\App\Enums\ReviewStage::TABS as $key)
                 <li class="nav-item">
-                    <a href="{{ route('account.applications.index', ['tab' => $key] + $filters) }}" class="nav-link {{ $tab === $key ? 'active' : '' }}">
-                        {{ $label }} <span class="badge bg-light text-dark ms-1">{{ $counts[$key] }}</span>
+                    <a href="{{ $stage->route('index', ['tab' => $key] + $filters) }}" class="nav-link {{ $tab === $key ? 'active' : '' }}">
+                        {{ $stage->tabLabel($key) }} <span class="badge bg-light text-dark ms-1">{{ $counts[$key] }}</span>
                     </a>
                 </li>
             @endforeach
         </ul>
 
-        <form method="GET" action="{{ route('account.applications.index') }}" class="d-flex flex-wrap gap-2">
+        <form method="GET" action="{{ $stage->route('index') }}" class="d-flex flex-wrap gap-2">
             <input type="hidden" name="tab" value="{{ $tab }}">
             <input type="search" name="search" value="{{ $search }}" class="form-control form-control-sm" style="width: 220px;"
                 placeholder="{{ __('Application no., name or email') }}" aria-label="{{ __('Search') }}">
@@ -35,7 +34,7 @@
             </select>
             <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i> {{ __('Search') }}</button>
             @if ($filters)
-                <a href="{{ route('account.applications.index', ['tab' => $tab]) }}" class="btn btn-sm btn-light">{{ __('Clear') }}</a>
+                <a href="{{ $stage->route('index', ['tab' => $tab]) }}" class="btn btn-sm btn-light">{{ __('Clear') }}</a>
             @endif
         </form>
     </div>
@@ -65,7 +64,7 @@
                             @foreach ($applications as $application)
                                 @php
                                     $short = (float) $application->paid_amount < (float) $application->fee_amount;
-                                    $decision = $application->latestAccountDecision;
+                                    $decision = $application->{$stage->decisionRelation()};
                                 @endphp
                                 <tr>
                                     <td class="fw-semibold text-nowrap">{{ $application->application_number }}</td>
@@ -102,7 +101,7 @@
                                     @endif
                                     <td>@include('admin.pages.applications.partials.status')</td>
                                     <td class="text-end text-nowrap">
-                                        <a href="{{ route('account.applications.show', $application) }}" class="btn btn-sm btn-primary">
+                                        <a href="{{ $stage->route('show', $application) }}" class="btn btn-sm btn-primary">
                                             <i class="bi bi-eye"></i> {{ $tab === 'review' ? __('Review') : __('View') }}
                                         </a>
                                     </td>
@@ -122,8 +121,8 @@
 
 @push('styles')
     <style>
-        .account-tabs .nav-link { padding: .35rem .8rem; border: 1px solid #e3e8f4; }
-        .account-tabs .nav-link.active { background-color: #003893; border-color: #003893; }
+        .review-tabs .nav-link { padding: .35rem .8rem; border: 1px solid #e3e8f4; }
+        .review-tabs .nav-link.active { background-color: #003893; border-color: #003893; }
         .applicant-thumb { height: 44px; width: 60px; object-fit: cover; }
     </style>
 @endpush
