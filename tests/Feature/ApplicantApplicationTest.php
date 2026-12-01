@@ -114,9 +114,9 @@ class ApplicantApplicationTest extends TestCase
                 'name', 'name_np', 'gender', 'occupation', 'dob_bs', 'photo',
                 'district_id', 'municipality_id', 'ward_id',
                 'citizenship_number', 'citizenship_issue_district_id', 'citizenship_front', 'citizenship_back',
-                'mother_name', 'mother_name_np', 'father_name', 'father_name_np', 'grandfather_name', 'grandfather_name_np',
+                'mother_name', 'mother_name_np', 'father_name', 'father_name_np', 'grandfather_name', 'grandfather_name_np', 'phone',
             ])
-            ->assertSessionDoesntHaveErrors(['religion', 'tole', 'phone', 'correspondence_district_id']);
+            ->assertSessionDoesntHaveErrors(['religion', 'tole', 'fax', 'correspondence_district_id']);
         $this->assertNull($user->applicantProfile()->first());
 
         // The later steps send the applicant back until personal details are complete

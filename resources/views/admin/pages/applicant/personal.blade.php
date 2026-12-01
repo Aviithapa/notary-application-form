@@ -182,7 +182,7 @@
                     ],
                 ])
                 <div class="row g-3 mt-0">
-                    @include('admin.pages.applicant.partials.input', ['name' => 'phone', 'label' => __('Phone'), 'value' => $v('phone'), 'type' => 'tel', 'col' => 'col-md-4'])
+                    @include('admin.pages.applicant.partials.input', ['name' => 'phone', 'label' => __('Phone'), 'value' => $v('phone'), 'type' => 'tel', 'col' => 'col-md-4', 'required' => true])
                     @include('admin.pages.applicant.partials.input', ['name' => 'fax', 'label' => __('Fax'), 'value' => $v('fax'), 'type' => 'tel', 'col' => 'col-md-4'])
                     @include('admin.pages.applicant.partials.input', ['name' => 'email', 'label' => __('Email'), 'value' => $v('email'), 'type' => 'email', 'col' => 'col-md-4'])
                 </div>

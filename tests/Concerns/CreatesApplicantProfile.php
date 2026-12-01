@@ -35,6 +35,7 @@ trait CreatesApplicantProfile
             'father_name_np' => 'हरि बहादुर',
             'grandfather_name' => 'Krishna Bahadur',
             'grandfather_name_np' => 'कृष्ण बहादुर',
+            'phone' => '9800000000',
         ], $overrides);
     }
 

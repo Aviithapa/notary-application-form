@@ -53,7 +53,7 @@ class PersonalDetailsRequest extends FormRequest
 
             ...$this->addressRules('correspondence_'),
             'fax' => ['nullable', 'string', 'max:30'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['required', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
 
             // Uploads are required only until one has been saved

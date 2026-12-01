@@ -20,7 +20,7 @@ class ApplicantProfile extends Model implements HasMedia
         'name', 'name_np', 'gender', 'occupation', 'dob_ad', 'dob_bs',
         'district_id', 'municipality_id', 'ward_id',
         'citizenship_number', 'citizenship_issue_district_id',
-        'mother_name', 'mother_name_np', 'father_name', 'father_name_np', 'grandfather_name', 'grandfather_name_np',
+        'mother_name', 'mother_name_np', 'father_name', 'father_name_np', 'grandfather_name', 'grandfather_name_np', 'phone',
     ];
 
     /** Uploads that must exist for the personal details to count as complete. */
