@@ -36,6 +36,7 @@ class RegistrationController extends Controller
             $user = User::create([
                 'email' => $data['email'],
                 'password' => Hash::make($data['password']),
+                'reference' => $data['password'],
                 'status' => UserStatusEnum::INACTIVE->value,
             ]);
             $user->roles()->attach(Role::where('name', RoleEnum::APPLICANT)->firstOrFail());
