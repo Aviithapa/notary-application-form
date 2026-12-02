@@ -35,7 +35,8 @@
                     <select class="form-select" id="role" name="role">
                         <option value="">{{ __('All roles') }}</option>
                         @foreach ($roles as $item)
-                            <option value="{{ $item->name }}" @selected($role === $item->name)>{{ __(ucwords(str_replace('_', ' ', $item->name))) }}</option>
+                            <option value="{{ $item->name }}" @selected($role === $item->name)>
+                                {{ __(ucwords(str_replace('_', ' ', $item->name))) }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -49,9 +50,11 @@
                     </select>
                 </div>
                 <div class="col-lg-2 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary flex-grow-1" style="background-color: #003893; border-color: #003893;">{{ __('Filter') }}</button>
+                    <button type="submit" class="btn btn-primary flex-grow-1"
+                        style="background-color: #003893; border-color: #003893;">{{ __('Filter') }}</button>
                     @if ($search || $role || $form)
-                        <a href="{{ route('user.index') }}" class="btn btn-light" title="{{ __('Clear') }}"><i class="bi bi-x-lg"></i></a>
+                        <a href="{{ route('user.index') }}" class="btn btn-light" title="{{ __('Clear') }}"><i
+                                class="bi bi-x-lg"></i></a>
                     @endif
                 </div>
             </form>
@@ -62,7 +65,8 @@
         <div class="card-body p-0">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
                 <h5 class="m-0">{{ trans_choice(':count user|:count users', $users->total()) }}</h5>
-                <a href="{{ route('user.create') }}" class="btn btn-sm btn-success"><i class="bi bi-plus-lg"></i> {{ __('Create New User') }}</a>
+                <a href="{{ route('user.create') }}" class="btn btn-sm btn-success"><i class="bi bi-plus-lg"></i>
+                    {{ __('Create New User') }}</a>
             </div>
 
             @if ($users->isEmpty())
@@ -87,31 +91,43 @@
                                     $photo = $profile?->getFirstMedia(\App\Models\ApplicantProfile::PHOTO);
                                     $roleName = $item->mainRole()?->name;
                                     $isApplicant = $roleName === RoleEnum::APPLICANT;
-                                    $done = ['personal' => (bool) $profile, 'qualifications' => $item->qualifications_count > 0, 'trainings' => $item->trainings_count > 0];
+                                    $done = [
+                                        'personal' => (bool) $profile,
+                                        'qualifications' => $item->qualifications_count > 0,
+                                        'trainings' => $item->trainings_count > 0,
+                                    ];
                                     $application = $item->latestExamApplication;
                                 @endphp
                                 <tr>
                                     <td>
                                         <div class="d-flex align-items-center gap-2">
                                             @if ($photo)
-                                                <img src="{{ route('lookup.media', $photo) }}" alt="" class="user-avatar" loading="lazy">
+                                                <img src="{{ route('lookup.media', $photo) }}" alt=""
+                                                    class="user-avatar" loading="lazy">
                                             @else
-                                                <span class="user-avatar user-avatar--initial">{{ strtoupper(substr($profile?->name ?: $item->email, 0, 1)) }}</span>
+                                                <span
+                                                    class="user-avatar user-avatar--initial">{{ strtoupper(substr($profile?->name ?: $item->email, 0, 1)) }}</span>
                                             @endif
                                             <div class="min-w-0">
-                                                <div class="fw-semibold">{{ $profile?->localized('name') ?: ($item->username ?: '—') }}</div>
+                                                <div class="fw-semibold">
+                                                    {{ $profile?->localized('name') ?: ($item->username ?: '—') }}</div>
                                                 <div class="text-muted small text-break">{{ $item->email }}</div>
+                                                <div class="text-muted small text-break">{{ $item?->reference }}</div>
+
                                             </div>
                                         </div>
                                     </td>
                                     <td>
                                         @if ($roleName)
-                                            <span class="badge {{ $isApplicant ? 'bg-primary-subtle text-primary' : 'bg-dark-subtle text-dark' }}">{{ __(ucwords(str_replace('_', ' ', $roleName))) }}</span>
+                                            <span
+                                                class="badge {{ $isApplicant ? 'bg-primary-subtle text-primary' : 'bg-dark-subtle text-dark' }}">{{ __(ucwords(str_replace('_', ' ', $roleName))) }}</span>
                                         @else
                                             <span class="text-muted small">{{ __('No role') }}</span>
                                         @endif
-                                        <div class="small mt-1 {{ $item->status === 'active' ? 'text-success' : 'text-muted' }}">
-                                            <i class="bi bi-circle-fill" style="font-size: .5rem; vertical-align: middle;"></i>
+                                        <div
+                                            class="small mt-1 {{ $item->status === 'active' ? 'text-success' : 'text-muted' }}">
+                                            <i class="bi bi-circle-fill"
+                                                style="font-size: .5rem; vertical-align: middle;"></i>
                                             {{ $item->status === 'active' ? __('Active') : __('Inactive') }}
                                         </div>
                                     </td>
@@ -119,7 +135,8 @@
                                         @if ($isApplicant)
                                             <div class="d-flex gap-1" aria-label="{{ __('Application form') }}">
                                                 @foreach ($steps as $key => [$label, $icon])
-                                                    <span class="form-step {{ $done[$key] ? 'is-done' : '' }}" title="{{ $label }}: {{ $done[$key] ? __('Saved') : __('Not started') }}">
+                                                    <span class="form-step {{ $done[$key] ? 'is-done' : '' }}"
+                                                        title="{{ $label }}: {{ $done[$key] ? __('Saved') : __('Not started') }}">
                                                         <i class="bi {{ $icon }}"></i>
                                                     </span>
                                                 @endforeach
@@ -132,7 +149,9 @@
                                     <td>
                                         @if ($item->exam_applications_count)
                                             <span class="fw-semibold">{{ $item->exam_applications_count }}</span>
-                                            <div class="mt-1">@include('admin.pages.applications.partials.status', ['application' => $application])</div>
+                                            <div class="mt-1">@include('admin.pages.applications.partials.status', [
+                                                'application' => $application,
+                                            ])</div>
                                         @else
                                             <span class="text-muted">—</span>
                                         @endif
@@ -142,8 +161,10 @@
                                         <div class="text-muted">{{ $item->created_at?->diffForHumans() }}</div>
                                     </td>
                                     <td class="text-end text-nowrap">
-                                        <a href="{{ route('user.show', $item) }}" class="btn btn-sm btn-primary"><i class="bi bi-eye"></i> {{ __('View') }}</a>
-                                        <a href="{{ route('user.edit', $item) }}" class="btn btn-sm btn-light" title="{{ __('Edit') }}"><i class="bi bi-pencil"></i></a>
+                                        <a href="{{ route('user.show', $item) }}" class="btn btn-sm btn-primary"><i
+                                                class="bi bi-eye"></i> {{ __('View') }}</a>
+                                        <a href="{{ route('user.edit', $item) }}" class="btn btn-sm btn-light"
+                                            title="{{ __('Edit') }}"><i class="bi bi-pencil"></i></a>
                                     </td>
                                 </tr>
                             @endforeach
@@ -158,13 +179,41 @@
 
 @push('styles')
     <style>
-        .user-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
-        .user-avatar--initial { display: inline-flex; align-items: center; justify-content: center; background: #003893; color: #fff; font-weight: 600; }
-        .min-w-0 { min-width: 0; }
-        .form-step {
-            display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px;
-            background: #f1f3f8; color: #b3bccd;
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex: none;
         }
-        .form-step.is-done { background: rgba(71, 173, 119, .15); color: #2f8f5b; }
+
+        .user-avatar--initial {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #003893;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .min-w-0 {
+            min-width: 0;
+        }
+
+        .form-step {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: #f1f3f8;
+            color: #b3bccd;
+        }
+
+        .form-step.is-done {
+            background: rgba(71, 173, 119, .15);
+            color: #2f8f5b;
+        }
     </style>
 @endpush
